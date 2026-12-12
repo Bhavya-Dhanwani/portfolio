@@ -817,8 +817,8 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
         // and am still sinking out as it leaves: no empty stretch either side
         const sb = section.getBoundingClientRect();
         const v = -sb.top / Math.max(1, sb.height - innerHeight);
-        arrive = ease(arrive, THREE.MathUtils.clamp((v + 0.05) / 0.2, 0, 1), 10);
-        away = ease(away, THREE.MathUtils.clamp((v - 0.86) / 0.2, 0, 1), 10);
+        arrive = ease(arrive, THREE.MathUtils.clamp((v + 0.05) / 0.2, 0, 1), 5);
+        away = ease(away, THREE.MathUtils.clamp((v - 0.86) / 0.2, 0, 1), 5);
       }
       const a = arrive;
       // one free fall: I drop out of the top, quick at first and slowing as I come to my place,
