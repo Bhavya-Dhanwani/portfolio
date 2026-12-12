@@ -1,7 +1,7 @@
 /* A tall track; the stage sticks inside it while the scroll speeds the fall. */
 .skills {
   --edge: clamp(16px, 1.6vw, 28px);
-  height: 520svh; /* scroll room: the fall in, the cards and the sink out each get time */
+  height: 440svh; /* scroll room: the fall in, the cards and the sink out each get time */
   background: #fff;
   color: #111;
   font-family: var(--font-body), sans-serif;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PROJECTS } from '../../content';
 import Roll from './Roll';
+import { glideTo } from './SmoothScroll';
 import { mountWorkScene } from './workScene';
 import styles from '../css/Work.module.css';
 
@@ -18,6 +19,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export default function Work() {
   const track = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  const peek = useRef({ i: -1 }); // the project whose name is hovered in the list
   const [active, setActive] = useState(-1); // -1: none in the middle yet
 
   // the wall; its typeset covers need the fonts first
@@ -26,7 +29,7 @@ export default function Work() {
     let dead = false;
     document.fonts.ready.then(() => {
       if (dead || !canvas.current || !track.current) return;
-      stop = mountWorkScene(canvas.current, track.current, PROJECTS, setActive, go);
+      stop = mountWorkScene(canvas.current, track.current, PROJECTS, setActive, go, peek.current, pill.current!);
     });
     return () => {
       dead = true;
@@ -39,7 +42,7 @@ export default function Work() {
     const el = track.current;
     if (!el) return;
     const t = (i + 0.25) / (N - 0.5); // where the scene's dwell() lands exactly on i
-    scrollTo({ top: el.getBoundingClientRect().top + scrollY + t * (el.offsetHeight - innerHeight) });
+    glideTo(el.getBoundingClientRect().top + scrollY + t * (el.offsetHeight - innerHeight));
   }
 
   const on = active >= 0;
@@ -51,6 +54,7 @@ export default function Work() {
       <div ref={track} className={styles.track} style={{ '--n': N } as CSSProperties}>
         <div className={styles.stage}>
           <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+          <span ref={pill} className={styles.pill} aria-hidden="true" />
 
           <p className={styles.label}>
             <span className={styles.dot} aria-hidden="true" />
@@ -87,7 +91,14 @@ export default function Work() {
 
           <nav className={styles.nav} aria-label="Projects">
             {PROJECTS.map((q, i) => (
-              <button key={q.name} type="button" onClick={() => go(i)} aria-current={i === active || undefined}>
+              <button
+                key={q.name}
+                type="button"
+                onClick={() => go(i)}
+                onPointerEnter={() => (peek.current.i = i)}
+                onPointerLeave={() => (peek.current.i = -1)}
+                aria-current={i === active || undefined}
+              >
                 <span>{pad(i + 1)}</span> {q.name}
               </button>
             ))}

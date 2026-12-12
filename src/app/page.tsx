@@ -1,4 +1,5 @@
 import About from '@/features/home/ui/jsx/About';
+import Footer from '@/features/home/ui/jsx/Footer';
 import HeroFluid from '@/features/home/ui/jsx/HeroFluid';
 import Loader from '@/features/home/ui/jsx/Loader';
 import Skills from '@/features/home/ui/jsx/Skills';
@@ -16,6 +17,7 @@ export default function Home() {
       <Skills />
       <About />
       <Socials />
+      <Footer />
     </main>
   );
 }

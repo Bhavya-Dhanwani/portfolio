@@ -105,6 +105,7 @@ export const ABOUT = {
   ],
   /** me walking in with a coffee, cut out on transparent */
   image: '/me/about.webp',
+  ink: '/me/about-ink.webp', // the same photo traced in ink, line for line
 };
 
 /** Where to find me. Add a row here and it shows in the Socials section. */

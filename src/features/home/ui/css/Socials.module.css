@@ -1,4 +1,4 @@
-/* one screen: the headline, the four logos taking all the room that is left, the footer */
+/* one screen: the headline, the four logos taking all the room that is left */
 .socials {
   --edge: clamp(16px, 1.6vw, 28px);
   display: flex;
@@ -102,14 +102,6 @@
   opacity: 1;
 }
 
-.foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px 24px;
-  text-transform: uppercase;
-  opacity: 0.55;
-}
-
 /* on a phone: two by two */
 @media (max-width: 760px) {
   .list {
@@ -118,9 +110,5 @@
 
   .slot {
     min-height: 170px;
-  }
-
-  .foot {
-    flex-wrap: wrap;
   }
 }

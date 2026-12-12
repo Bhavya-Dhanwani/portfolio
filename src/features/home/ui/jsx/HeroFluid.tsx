@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Logo from '@/shared/ui/jsx/Logo';
 import { PORTRAIT, SITE, TAGLINE } from '../../content';
+import HeroPlay from './HeroPlay';
 import Ribbon from './Ribbon';
 import Roll from './Roll';
 import styles from '../css/HeroFluid.module.css';
@@ -19,7 +20,8 @@ const LINKS = [
  */
 export default function HeroFluid() {
   return (
-    <section className={styles.hero}>
+    <section id="top" className={styles.hero}>
+      <HeroPlay />
       <header className={styles.top}>
         <Link href="/" className={styles.brand} aria-label="Home">
           <Logo size={26} className={styles.mark} />
@@ -36,7 +38,7 @@ export default function HeroFluid() {
               </li>
             ))}
           </ul>
-          <a href="#contact" className={styles.cta}>
+          <a href="#contact" className={styles.cta} data-pull>
             <Roll text="Contact" />
           </a>
         </nav>

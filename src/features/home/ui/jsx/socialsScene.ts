@@ -56,8 +56,8 @@ function instagramTint() {
   return t;
 }
 
-const LOOK = 0.55; // the furthest a mark turns to the cursor, in radians
-const REST = { x: -0.32, y: 0.14 }; // the angle they stand at with no cursor about
+const LOOK = 0.28; // the furthest a mark turns to the cursor, in radians
+const REST = { x: -0.22, y: 0.1 }; // the angle they stand at with no cursor about
 
 /** A value on a spring: `pull` is how hard it goes for the target, `drag` how little it bounces. */
 const spring = () => ({ at: 0, v: 0 });
@@ -128,8 +128,10 @@ export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement
   }
   for (const m of marks) {
     const on = (type: string, fn: () => void) => m.link.addEventListener(type, fn, { signal: off.signal });
-    on('pointerenter', () => (m.hot = true));
-    on('pointerleave', () => (m.hot = false));
+    // only the logo itself brings it forward, not the words under it
+    const logo = m.link.querySelector('[data-logo]')!;
+    logo.addEventListener('pointerenter', () => (m.hot = true), { signal: off.signal });
+    logo.addEventListener('pointerleave', () => (m.hot = false), { signal: off.signal });
     on('focus', () => (m.hot = m.link.matches(':focus-visible')));
     on('blur', () => (m.hot = false));
   }
@@ -152,11 +154,11 @@ export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement
         aim = { x: x * turn, y: y * turn };
       }
       // each bounces up in its place, one after another
-      const size = since < m.i * 0.12 ? 0 : m.hot ? 1.2 : any ? 0.88 : 1;
+      const size = since < m.i * 0.12 ? 0 : m.hot ? 1.12 : any ? 0.94 : 1;
       if (still) m.grow.at = size;
       else step(m.grow, size, 170, 13, dt);
-      step(m.yaw, aim.x, 120, 14, dt);
-      step(m.pitch, aim.y, 120, 14, dt);
+      step(m.yaw, aim.x, 60, 14, dt);
+      step(m.pitch, aim.y, 60, 14, dt);
       m.mesh.position.set(m.x, m.y, 0);
       m.mesh.rotation.set(m.pitch.at, m.yaw.at, 0);
       m.mesh.scale.setScalar(Math.max(0.0001, m.size * m.grow.at));

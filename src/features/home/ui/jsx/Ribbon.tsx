@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * A black ribbon waving across the hero behind me, well below my name, with white words drifting
- * along it to the right. The drawing is as wide as the screen and 300 units tall, so the wave is
+ * along it to the right, rushing for a moment when the page is scrolled or tapped. The drawing is as wide as the screen and 300 units tall, so the wave is
  * laid out in fractions of the screen's width (its bends always land where they can be seen,
  * beside me, not hidden behind me) while the words keep their shape. With reduced motion the
  * words stay still.
@@ -27,14 +27,26 @@ export default function Ribbon({ text, className }: { text: string; className?: 
     // one copy's length, so the loop wraps exactly where the next copy starts
     const one = (el.parentElement as unknown as SVGTextElement).getComputedTextLength() / COPIES;
     let raf = 0;
-    let start = 0;
+    let last = performance.now();
+    let y = scrollY;
+    let along = 0;
+    let rush = 0; // extra speed, from scrolling or a tap, dying away
     const tick = (now: number) => {
-      start ||= now;
-      el.setAttribute('startOffset', String(((now - start) * 0.05) % one - one));
+      const dt = Math.min(50, now - last);
+      last = now;
+      rush = Math.min(0.9, rush * Math.exp(-dt / 450) + Math.abs(scrollY - y) * 0.004);
+      y = scrollY;
+      along = (along + dt * (0.05 + rush)) % one;
+      if (y < innerHeight) el.setAttribute('startOffset', String(along - one));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const tap = () => (rush = 0.6);
+    addEventListener('pointerdown', tap);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener('pointerdown', tap);
+    };
   }, []);
 
   return (

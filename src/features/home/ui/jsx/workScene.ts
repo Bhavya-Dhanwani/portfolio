@@ -10,16 +10,19 @@ import type { Project } from '../../content';
  * simply scrolls away with the page.
  *
  * The caller passes the scroll track; we report the project in the middle (-1 while the wall is
- * still forming), and a click on a picture asks to go to its project.
+ * still forming), and a click on a picture asks to go to its project, or opens the one in the
+ * middle. The picture under the cursor (or under `peek`, from the list of names) tips towards it and
+ * comes into colour, and `pill` follows the cursor saying what a click does.
  */
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const ease = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
 const out = (x: number) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x)); // expo out: quick, then a long settle
-/** each project dwells in the middle for half its stretch of scroll */
+/** each project rests in the middle for a fifth of its stretch, then slides on at an even pace */
 const dwell = (p: number) => {
   const k = Math.floor(p);
-  return k + ease(clamp((p - k - 0.25) / 0.5, 0, 1));
+  const x = clamp((p - k - 0.1) / 0.8, 0, 1);
+  return k + x * x * (3 - 2 * x);
 };
 
 const ASPECT = 1.6; // the screenshots are 16:10
@@ -72,6 +75,8 @@ export function mountWorkScene(
   projects: Project[],
   onActive: (i: number) => void,
   onPick: (i: number) => void,
+  peek: { i: number },
+  pill: HTMLElement,
 ) {
   const N = projects.length;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -102,7 +107,7 @@ export function mountWorkScene(
       new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, opacity: 0, depthWrite: false }),
     );
     scene.add(shadow, mesh);
-    return { mesh, shadow };
+    return { mesh, shadow, lit: 0, rx: 0, ry: 0 };
   });
 
   let narrow = false;
@@ -122,26 +127,44 @@ export function mountWorkScene(
   let ty = 0;
   let mx = 0;
   let my = 0;
+  let over = -1; // the picture under the cursor
+  let shown = -2; // the one in the middle, as last reported
+  const spot = new THREE.Vector2(); // where on it
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const hit = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const found = ray.intersectObjects(tiles.map((t) => t.mesh).filter((m) => m.visible))[0];
-    return found?.object.userData.project as number | undefined;
+    return ray.intersectObjects(tiles.map((t) => t.mesh).filter((m) => m.visible))[0];
   };
   const move = (e: PointerEvent) => {
     tx = (e.clientX / innerWidth) * 2 - 1;
     ty = (e.clientY / innerHeight) * 2 - 1;
-    canvas.style.cursor = hit(e) === undefined ? '' : 'pointer';
+    if (e.pointerType !== 'mouse') return;
+    const found = hit(e);
+    over = found ? found.object.userData.project : -1;
+    if (found?.uv) spot.copy(found.uv);
+    canvas.style.cursor = found ? 'pointer' : '';
+    const p = projects[over];
+    if (p) pill.textContent = over !== shown ? p.name : p.live ? 'Open live site ↗' : 'See the code ↗';
+    pill.dataset.on = p ? '1' : '';
+    const r = canvas.getBoundingClientRect();
+    pill.style.translate = `${e.clientX - r.left + 16}px ${e.clientY - r.top + 16}px`;
+  };
+  const leave = () => {
+    over = -1;
+    pill.dataset.on = '';
   };
   const click = (e: PointerEvent) => {
-    const i = hit(e);
-    if (i !== undefined) onPick(i);
+    const i: number | undefined = hit(e)?.object.userData.project;
+    if (i === undefined) return;
+    if (i === shown) open(projects[i].live ?? projects[i].href, '_blank', 'noopener');
+    else onPick(i);
   };
   canvas.addEventListener('pointermove', move);
-  canvas.addEventListener('pointerup', click);
+  canvas.addEventListener('pointerleave', leave);
+  canvas.addEventListener('click', click);
   addEventListener('resize', resize);
 
   // ---- loop ----
@@ -149,19 +172,20 @@ export function mountWorkScene(
   let started = false;
   let last = performance.now();
   let act = 0;
-  let shown = -2;
   let raf = 0;
   const seat = new THREE.Vector3();
   const face = new THREE.Quaternion();
   const nudge = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  const tip = new THREE.Quaternion();
+  const turn = new THREE.Euler();
 
   const frame = () => {
     const r = track.getBoundingClientRect();
     const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const k = still ? 1 : 0.075;
+    const k = still ? 1 : 1 - Math.exp(-14 * dt); // light: Lenis already smooths the scroll
     // the entrance plays once, in time, as soon as the section is a third of the way up
     if (r.top < innerHeight * 0.66) started = true;
     if (started) arrive = Math.min(1, arrive + dt / 1.6);
@@ -179,7 +203,12 @@ export function mountWorkScene(
     const step = (w * 1.12) / R;
     const lift = narrow ? 1.5 : 0.75;
 
-    tiles.forEach(({ mesh, shadow }, i) => {
+    const soft = 1 - Math.exp(-9 * dt);
+    tiles.forEach((tile, i) => {
+      const { mesh, shadow } = tile;
+      tile.lit += ((over === i || peek.i === i ? 1 : 0) - tile.lit) * soft;
+      tile.rx += ((over === i && !still ? (0.5 - spot.y) * 0.3 : 0) - tile.rx) * soft;
+      tile.ry += ((over === i && !still ? (spot.x - 0.5) * 0.4 : 0) - tile.ry) * soft;
       const off = i - act;
       const near = ease(clamp(1 - Math.abs(off), 0, 1));
       const phi = off * step;
@@ -189,12 +218,12 @@ export function mountWorkScene(
       // one after another from the left: unveiled bottom up while settling a little upward
       const f = out(clamp((arrive - i * 0.08) / 0.62, 0, 1));
       mesh.position.set(seat.x, seat.y - (1 - f) * 0.45 * h, seat.z);
-      mesh.quaternion.copy(face);
-      const s = (1 + near * 0.3) * (0.96 + 0.04 * f);
+      mesh.quaternion.copy(face).multiply(tip.setFromEuler(turn.set(tile.rx, tile.ry, 0)));
+      const s = (1 + near * 0.3 + tile.lit * 0.04) * (0.96 + 0.04 * f);
       mesh.scale.set(w * s, h * s, 1);
 
       const u = mesh.material.uniforms;
-      u.uGray.value = 1 - near;
+      u.uGray.value = (1 - near) * (1 - tile.lit);
       u.uAlpha.value = clamp(f * 3, 0, 1);
       u.uReveal.value = f * 1.01;
       mesh.visible = u.uAlpha.value > 0.01;
@@ -228,7 +257,8 @@ export function mountWorkScene(
     cancelAnimationFrame(raf);
     removeEventListener('resize', resize);
     canvas.removeEventListener('pointermove', move);
-    canvas.removeEventListener('pointerup', click);
+    canvas.removeEventListener('pointerleave', leave);
+    canvas.removeEventListener('click', click);
     tiles.forEach(({ mesh, shadow }) => {
       mesh.material.uniforms.map.value.dispose();
       mesh.material.dispose();

@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { SITE, SOCIALS } from '../../content';
+import { SOCIALS } from '../../content';
 import Roll from './Roll';
 import { socialsScene } from './socialsScene';
 import styles from '../css/Socials.module.css';
 
 /**
- * Where to find me, closing the page (the hero's Contact button lands here): the headline, then
+ * Where to find me (the hero's Contact button lands here): the headline, then
  * each place as its own logo, solid and big, over its name. They watch the
  * cursor, and the hovered one comes forward. Only the logo and its text can be clicked. The links are plain links, so they work with or without the 3D.
  */
@@ -39,11 +39,6 @@ export default function Socials() {
           ))}
         </ul>
       </div>
-
-      <footer className={styles.foot}>
-        <span>© 2026 {SITE.name}</span>
-        <span>Building stuff that matters</span>
-      </footer>
     </section>
   );
 }

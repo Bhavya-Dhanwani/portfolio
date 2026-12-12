@@ -724,9 +724,9 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       whirl = ease(whirl, whirlTo, whirlTo > whirl ? 12 : 2.4);
       if (whirlTo && whirl > 26 * 0.85) whirlTo = 0;
       // scrolling the page runs through the cards, like 6G's wheel: scrolling the whole section
-      // passes every card of the group once, eased in so it glides rather than jumps
-      wanted += (p - pPrev) * names.length;
-      const glide = wanted * (1 - Math.exp(-6.32 * dt));
+      // passes most cards of the group once; lightly eased, as Lenis already smooths the scroll
+      wanted += (p - pPrev) * names.length * 0.8;
+      const glide = wanted * (1 - Math.exp(-14 * dt));
       wanted -= glide;
       const extra = (still ? 0 : whirl * 0.03 * dt) + glide;
       scroll += steady + extra;
@@ -808,7 +808,7 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       // only I lean a touch after the cursor; the camera and the cards stay put
       eye.lerp(ptr.x === 9 ? new THREE.Vector2() : ptr, 1 - Math.exp(-3 * dt));
 
-      // Both on the scroll. Coming in (the first fifth of the section) I fall out of the wormhole at
+      // Both on the scroll. Coming in (the first quarter of the section) I fall out of the wormhole at
       // the top, asleep on my back as if on a bed, formed of its pixels as I come through, turning
       // upright as I fall into my place. In the middle I float among the logos. Going out (the
       // last fifth) I fall forward onto my face and sink down into the wormhole at the bottom
@@ -817,8 +817,8 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
         // and am still sinking out as it leaves: no empty stretch either side
         const sb = section.getBoundingClientRect();
         const v = -sb.top / Math.max(1, sb.height - innerHeight);
-        arrive = ease(arrive, THREE.MathUtils.clamp((v + 0.05) / 0.2, 0, 1), 5);
-        away = ease(away, THREE.MathUtils.clamp((v - 0.86) / 0.2, 0, 1), 5);
+        arrive = ease(arrive, THREE.MathUtils.clamp((v + 0.05) / 0.25, 0, 1), 10);
+        away = ease(away, THREE.MathUtils.clamp((v - 0.82) / 0.25, 0, 1), 10);
       }
       const a = arrive;
       // one free fall: I drop out of the top, quick at first and slowing as I come to my place,
