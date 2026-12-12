@@ -1,0 +1,125 @@
+.socials {
+  --edge: clamp(16px, 1.6vw, 28px);
+  --ink: #111;
+  --lime: #d4ff3f;
+  --ease: cubic-bezier(0.7, 0, 0.2, 1);
+  padding: clamp(80px, 14vh, 160px) var(--edge) var(--edge);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.title {
+  margin: clamp(24px, 4vh, 48px) 0 clamp(40px, 8vh, 96px);
+  padding-bottom: 0.08em;
+  font-family: var(--font-wide), sans-serif;
+  font-weight: 700;
+  font-size: clamp(44px, 6.4vw, 112px);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #1111;
+}
+
+.list li {
+  border-bottom: 1px solid #1111;
+}
+
+/* one row per place: the name big on the left, the handle and an arrow on the right */
+.row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(14px, 2.4vh, 24px) 12px;
+  transition: color 0.4s ease;
+}
+
+/* hovered, the row fills with ink from below and its words turn white */
+.row::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--ink);
+  translate: 0 101%;
+  transition: translate 0.5s var(--ease);
+}
+
+.row:hover,
+.row:focus-visible {
+  color: #fff;
+}
+
+.row:hover::before,
+.row:focus-visible::before {
+  translate: 0 0;
+}
+
+.name {
+  font-family: var(--font-wide), sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 3.6vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.handle {
+  opacity: 0.55;
+  text-transform: uppercase;
+}
+
+.arrow {
+  font-size: clamp(20px, 2vw, 32px);
+  transition: rotate 0.5s var(--ease);
+}
+
+.row:hover .arrow {
+  rotate: 45deg;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: clamp(64px, 12vh, 140px);
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .handle {
+    display: none;
+  }
+
+  .foot {
+    flex-direction: column;
+    gap: 6px;
+  }
+}

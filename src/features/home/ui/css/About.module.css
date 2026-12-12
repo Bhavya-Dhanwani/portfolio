@@ -1,0 +1,74 @@
+.about {
+  --edge: clamp(16px, 1.6vw, 28px);
+  --ink: #111;
+  --lime: #d4ff3f;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 520px);
+  gap: 48px;
+  align-items: end;
+  padding: clamp(96px, 16vh, 180px) var(--edge);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+/* the same label as the work: a lime dot, then the name of the section */
+.label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.line {
+  max-width: 14ch;
+  margin: 0;
+  padding-bottom: 0.08em; /* room under the letters */
+  font-family: var(--font-wide), sans-serif;
+  font-weight: 700;
+  font-size: clamp(44px, 6.4vw, 112px);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.body {
+  display: grid;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid #1111;
+}
+
+.body p {
+  margin: 0;
+  font-size: clamp(15px, 1.2vw, 19px);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.body .sign {
+  margin-top: 10px;
+  font-size: 13px;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+
+@media (max-width: 760px) {
+  .about {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}

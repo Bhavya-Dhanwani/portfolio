@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="currentColor" role="img" aria-label="Prompt logo">
+  <!-- Terminal prompt with a block cursor that has jumped up off the line: ready, but not in line. -->
+  <polyline points="34,54 86,100 34,146" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="112" y="122" width="56" height="24" rx="6"/>
+  <rect x="140" y="58" width="24" height="24" rx="5" transform="rotate(18 152 70)"/>
+</svg>

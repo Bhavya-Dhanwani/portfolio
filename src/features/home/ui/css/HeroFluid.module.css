@@ -1,0 +1,354 @@
+.hero {
+  --edge: clamp(16px, 1.6vw, 28px);
+  --ink: #111;
+  position: relative;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+/* One quiet bar: who I am on the left, two links and the lime button on the right. */
+.top {
+  position: absolute;
+  z-index: 2;
+  top: var(--edge);
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* One line: the >_ mark in plain ink, my name, a hairline, then my role, quieter. */
+.mark {
+  flex: none;
+}
+
+.who {
+  font-family: var(--font-wide), sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.role {
+  padding-left: 12px;
+  border-left: 1px solid #1113;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.55;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.links {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+  font-size: 14px;
+}
+
+.links a {
+  position: relative;
+  display: inline-block;
+}
+
+/* A thin line draws in from the left under the hovered link and leaves to the right. */
+.links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1.5px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 0.45s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.links a:hover::after,
+.links a:focus-visible::after {
+  scale: 1 1;
+  transform-origin: left;
+}
+
+/* The lime pill fills with ink from the bottom; its letters roll and turn lime. */
+.cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #d4ff3f;
+  font-size: 14px;
+  transition: color 0.35s ease;
+}
+
+.cta::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink);
+  translate: 0 101%;
+  transition: translate 0.45s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.cta:hover,
+.cta:focus-visible {
+  color: #d4ff3f;
+}
+
+.cta:hover::before,
+.cta:focus-visible::before {
+  translate: 0 0;
+}
+
+.cta:active {
+  scale: 0.97;
+}
+
+/* The line, small and centred on top, like a poster's headline. */
+.line {
+  position: absolute;
+  z-index: 2;
+  top: clamp(84px, 13vh, 130px);
+  left: 50%;
+  translate: -50% 0;
+  max-width: 18ch;
+  font-family: var(--font-wide), sans-serif;
+  font-size: clamp(18px, 1.7vw, 28px);
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/*
+ * Me, cut out, standing on the bottom edge. The picture is 851x887 and my head's centre sits at
+ * 53.7% of its width, so it is shifted to put my head, not the picture, in the middle.
+ */
+.photo {
+  --ph: max(72svh, 432px);
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 1; /* in front of my name, like the posters */
+  translate: -53.7% 0;
+  height: var(--ph);
+  aspect-ratio: 851 / 887;
+  /* the bust fades into the page at the bottom, like the posters, so there is no hard cut */
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 98%);
+}
+
+.photo img {
+  object-fit: contain;
+  object-position: bottom;
+}
+
+/*
+ * The ribbon behind me: a band 30svh tall starting at 48svh, so the line runs 54-70svh down,
+ * clear of my name (about 40svh) and above where my photo fades out at the bottom (from 80svh).
+ */
+.ribbon {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 48svh;
+  width: 100%;
+  height: 30svh;
+  pointer-events: none;
+  font-family: var(--font-wide), sans-serif;
+  font-weight: 600;
+  font-size: 28px; /* in the ribbon's own units: a 70-unit band */
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/*
+ * First name left of my head, last name right, at eye level. Each starts the same distance
+ * from my head (its half-width plus a gap: 0.235 of the picture's height), and both shrink
+ * together so the longer "Dhanwani" (about 6em wide) always fits its side.
+ */
+.first,
+.last {
+  --ph: max(72svh, 432px);
+  --clear: calc(var(--ph) * 0.235);
+  position: absolute;
+  bottom: calc(var(--ph) * 0.83);
+  translate: 0 50%;
+  font-family: var(--font-wide), sans-serif;
+  font-weight: 700;
+  font-size: min(5.4vw, calc((50vw - var(--clear) - var(--edge)) / 6.1));
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.first {
+  right: calc(50% + var(--clear));
+}
+
+.last {
+  left: calc(50% + var(--clear));
+}
+
+/* The badge turns slowly: the one thing that moves on its own. */
+.badge {
+  position: absolute;
+  z-index: 2;
+  left: var(--edge);
+  bottom: var(--edge);
+  width: clamp(84px, 8vw, 120px);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  fill: currentColor;
+}
+
+/* The ring turns on its own; hovered, it whirls an extra half turn on top of that. */
+.ring {
+  transform-origin: 50px 50px;
+  animation: turn 18s linear infinite;
+}
+
+.whirl {
+  transform-origin: 50px 50px;
+  transition: rotate 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.badge:hover .whirl {
+  rotate: 180deg;
+}
+
+/* ...while an ink dot fills the middle and the "+" turns lime and spins round. */
+.dot {
+  transform-origin: 50px 50px;
+  scale: 0;
+  transition: scale 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.badge:hover .dot {
+  scale: 1;
+}
+
+.plus {
+  stroke: currentColor;
+  transform-origin: 50px 50px;
+  transition:
+    rotate 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    stroke 0.3s ease;
+}
+
+.badge:hover .plus {
+  stroke: #d4ff3f;
+  rotate: 180deg;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.corner {
+  position: absolute;
+  z-index: 2;
+  right: var(--edge);
+  bottom: var(--edge);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Hovered, a hairline draws in under the note, like the nav links. */
+.corner::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 0.45s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.corner:hover::after {
+  scale: 1 1;
+  transform-origin: left;
+}
+
+/*
+ * Tall screens (phones, and phones showing the desktop site): the picture spans the width and
+ * the names stack just above my head. The picture is 851x887, so its height is ~96% of its width.
+ */
+@media (max-width: 760px), (max-aspect-ratio: 3/4) {
+  .photo {
+    height: auto;
+    width: 92vw;
+  }
+
+  .first,
+  .last {
+    translate: none;
+    font-size: 13vw;
+  }
+
+  .first {
+    right: auto;
+    left: var(--edge);
+    bottom: calc(92vw * 0.96 + 15vw);
+  }
+
+  .last {
+    left: auto;
+    right: var(--edge);
+    bottom: calc(92vw * 0.96 + 2vw);
+  }
+  .ribbon {
+    top: auto;
+    bottom: calc(92vw * 0.96 * 0.32);
+    height: 18svh;
+  }
+
+  /* the line sits just over my name; the space above it is the sky I'm looking into */
+  .line {
+    top: auto;
+    bottom: calc(92vw * 0.96 + 34vw);
+    font-size: max(18px, 4.4vw);
+  }
+}
+
+@media (max-width: 760px) {
+  .role,
+  .links {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+}
