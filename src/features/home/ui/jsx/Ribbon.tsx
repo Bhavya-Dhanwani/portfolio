@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * A black ribbon waving across the hero behind me, well below my name, with white words drifting
- * along it to the right, rushing for a moment when the page is scrolled or tapped. The drawing is as wide as the screen and 300 units tall, so the wave is
+ * along it to the right without end, rushing for a moment when the page is scrolled or tapped. The drawing is as wide as the screen and 300 units tall, so the wave is
  * laid out in fractions of the screen's width (its bends always land where they can be seen,
  * beside me, not hidden behind me) while the words keep their shape. With reduced motion the
  * words stay still.
@@ -13,6 +13,9 @@ export default function Ribbon({ text, className }: { text: string; className?: 
   const box = useRef<SVGSVGElement>(null);
   const words = useRef<SVGTextPathElement>(null);
   const [w, setW] = useState(1600);
+  const line = `${text} • `;
+  const [fill, setFill] = useState(3); // how many lines it takes to cover the ribbon, plus one to slide in
+  const one = useRef(1); // one line's length: having slid that far, it looks just as it began
 
   useEffect(() => {
     const svg = box.current!;
@@ -21,11 +24,26 @@ export default function Ribbon({ text, className }: { text: string; className?: 
     return () => ro.disconnect();
   }, []);
 
+  // measured again when the width changes and once the font is in, so the wrap never shows
+  useEffect(() => {
+    const el = words.current!;
+    let off = false;
+    const measure = () => {
+      if (off) return;
+      // the first line, not a share of them all: the browser drops the very last space
+      one.current = el.getSubStringLength(0, line.length) || 1;
+      setFill(Math.ceil(box.current!.querySelector('path')!.getTotalLength() / one.current) + 1);
+    };
+    measure();
+    document.fonts.ready.then(measure);
+    return () => {
+      off = true;
+    };
+  }, [w, line]);
+
   useEffect(() => {
     const el = words.current!;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // one copy's length, so the loop wraps exactly where the next copy starts
-    const one = (el.parentElement as unknown as SVGTextElement).getComputedTextLength() / COPIES;
     let raf = 0;
     let last = performance.now();
     let y = scrollY;
@@ -36,8 +54,8 @@ export default function Ribbon({ text, className }: { text: string; className?: 
       last = now;
       rush = Math.min(0.9, rush * Math.exp(-dt / 450) + Math.abs(scrollY - y) * 0.004);
       y = scrollY;
-      along = (along + dt * (0.05 + rush)) % one;
-      if (y < innerHeight) el.setAttribute('startOffset', String(along - one));
+      along = (along + dt * (0.05 + rush)) % one.current;
+      if (y < innerHeight) el.setAttribute('startOffset', String(along - one.current));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -54,14 +72,12 @@ export default function Ribbon({ text, className }: { text: string; className?: 
       <path id="hero-ribbon" d={wave(w)} fill="none" stroke="#111" strokeWidth="70" strokeLinecap="butt" />
       <text fill="#fff" dominantBaseline="central">
         <textPath ref={words} href="#hero-ribbon">
-          {Array(COPIES).fill(`${text} • `).join('')}
+          {line.repeat(fill)}
         </textPath>
       </text>
     </svg>
   );
 }
-
-const COPIES = 10;
 
 /**
  * Like a river running downhill: it comes in high on the left, winds down past my side, bends

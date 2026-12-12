@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { Social } from '../../content';
 import Roll from './Roll';
+import { scene3d } from './scene3d';
 import { socialsScene } from './socialsScene';
 import styles from '../css/Socials.module.css';
 
@@ -15,7 +16,7 @@ export default function Socials({ socials }: { socials: Social[] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
-  useEffect(() => socialsScene(canvas.current!, [...list.current!.querySelectorAll('a')]), []);
+  useEffect(() => scene3d(canvas, (c) => socialsScene(c, [...list.current!.querySelectorAll('a')])), []);
 
   return (
     <section id="contact" className={styles.socials} aria-label="Socials">

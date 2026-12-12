@@ -97,13 +97,14 @@ export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement
       new THREE.MeshPhysicalMaterial({
         color,
         map: link.dataset.mark === 'Instagram' ? tint : null,
+        envMap: env.texture, // its own, so each mark's reflections can be turned down
         roughness: 0.32,
         clearcoat: 1,
         clearcoatRoughness: 0.12,
       }),
     );
     scene.add(mesh);
-    return { link, mesh, i, x: 0, y: 0, size: 0, yaw: spring(), pitch: spring(), grow: spring(), hot: false };
+    return { link, mesh, i, x: 0, y: 0, size: 0, yaw: spring(), pitch: spring(), grow: spring(), dim: 0, hot: false };
   });
 
   const layout = () => {
@@ -159,6 +160,10 @@ export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement
       else step(m.grow, size, 170, 13, dt);
       step(m.yaw, aim.x, 60, 14, dt);
       step(m.pitch, aim.y, 60, 14, dt);
+      // facing the cursor square on, the front catches the whole room: less of it, so the colour stays
+      m.dim += ((m.hot ? 1 : 0) - m.dim) * (1 - Math.exp(-8 * dt));
+      m.mesh.material.envMapIntensity = 1 - 0.45 * m.dim;
+      m.mesh.material.clearcoat = 1 - 0.6 * m.dim;
       m.mesh.position.set(m.x, m.y, 0);
       m.mesh.rotation.set(m.pitch.at, m.yaw.at, 0);
       m.mesh.scale.setScalar(Math.max(0.0001, m.size * m.grow.at));
@@ -194,6 +199,7 @@ export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement
     room.dispose();
     env.dispose();
     pmrem.dispose();
+    renderer.resetState(); // the next run gets the same canvas
     renderer.dispose();
   };
 }

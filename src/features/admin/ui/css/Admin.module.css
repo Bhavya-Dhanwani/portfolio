@@ -38,7 +38,8 @@
   color: #666;
 }
 
-.admin input {
+.admin input,
+.admin textarea {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -50,7 +51,8 @@
   font-size: 16px; /* under 16 an iPhone zooms in */
 }
 
-.admin input::placeholder {
+.admin input::placeholder,
+.admin textarea::placeholder {
   color: #aaa;
 }
 
@@ -148,6 +150,17 @@
   border-radius: 10px;
 }
 
+.reel {
+  grid-template-columns: 150px 1fr;
+}
+
+.picture video {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
 .picture span {
   padding: 10px;
   border: 1px dashed #aaa;
@@ -176,7 +189,7 @@
   gap: 14px;
 }
 
-.fields label:nth-child(-n + 3) {
+.fields label:nth-child(-n + 5) {
   grid-column: 1 / -1;
 }
 
@@ -200,6 +213,7 @@
 
 @media (max-width: 760px) {
   .card,
+  .reel,
   .fields,
   .social {
     grid-template-columns: 1fr;

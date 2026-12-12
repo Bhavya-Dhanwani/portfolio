@@ -1,12 +1,9 @@
-/* toys, not text to select: a lime dot here instead of the typing cursor */
+/* toys, not text to select: the plain arrow instead of the typing cursor */
 .word {
   position: relative; /* the letters are measured from here */
   display: inline-block;
   user-select: none;
-  cursor:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23d4ff3f' stroke='%23111' stroke-width='2.5'/%3E%3C/svg%3E")
-      16 16,
-    default;
+  cursor: default;
 }
 
 /* letters hang from their tops and stretch down; with data-up they stand and stretch up */

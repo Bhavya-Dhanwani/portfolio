@@ -1,11 +1,12 @@
 import 'server-only';
 import { MongoClient } from 'mongodb';
 import { cacheLife, cacheTag } from 'next/cache';
-import { PROJECTS, SOCIALS, type Content } from './content';
+import { PROJECTS, REELS, SOCIALS, type Content } from './content';
 
 /** What the admin page edits, kept as one document so a save is all or nothing. */
 const TAG = 'content';
 const ID = 'home';
+const START: Content = { projects: PROJECTS, reels: REELS, socials: SOCIALS };
 
 // one connection for the whole server, kept across hot reloads
 const held = globalThis as { mongo?: MongoClient };
@@ -20,11 +21,11 @@ function collection() {
 /** Straight from the database; what content.ts says until the first save. */
 export async function readContent(): Promise<Content> {
   const doc = await collection().findOne({ _id: ID }, { projection: { _id: 0 } });
-  return doc ? { projects: doc.projects, socials: doc.socials } : { projects: PROJECTS, socials: SOCIALS };
+  return { ...START, ...doc };
 }
 
-export async function writeContent({ projects, socials }: Content) {
-  await collection().updateOne({ _id: ID }, { $set: { projects, socials } }, { upsert: true });
+export async function writeContent({ projects, reels, socials }: Content) {
+  await collection().updateOne({ _id: ID }, { $set: { projects, reels, socials } }, { upsert: true });
 }
 
 /**
@@ -35,7 +36,7 @@ export async function getContent(): Promise<Content> {
   'use cache';
   cacheTag(TAG);
   cacheLife({ revalidate: 60 * 60 * 24 * 3 });
-  if (!process.env.MONGODB_URI) return { projects: PROJECTS, socials: SOCIALS };
+  if (!process.env.MONGODB_URI) return START;
   return readContent();
 }
 

@@ -5,6 +5,7 @@ import { SOCIALS } from '../home/content';
 import { CONTENT_TAG, writeContent } from '../home/store';
 import { isAdmin, notReady, signIn, signOut } from './auth';
 import { clean } from './clean';
+import { videoOf } from './instagram';
 
 // Anyone can call these, not only the admin page: each one checks who is asking.
 
@@ -33,18 +34,16 @@ export async function save(input: unknown): Promise<string | undefined> {
   updateTag(CONTENT_TAG);
 }
 
-/** Puts a screenshot (a JPEG, made by the admin page) on ImageKit. */
-// ponytail: a replaced screenshot stays on ImageKit; delete it there by hand if space runs short
-export async function upload(form: FormData): Promise<{ url?: string; error?: string }> {
-  if (!(await isAdmin())) return { error: SIGNED_OUT };
+type Sent = { url?: string; error?: string };
+
+/** Puts a file, or whatever a web link leads to, on ImageKit. */
+// ponytail: a replaced file stays on ImageKit; delete it there by hand if space runs short
+async function store(file: File | string, name: string): Promise<Sent> {
   const key = process.env.IMAGEKIT_PRIVATE_KEY;
   if (!key) return { error: 'IMAGEKIT_PRIVATE_KEY is not set' };
-  const file = form.get('file');
-  if (!(file instanceof File) || file.type !== 'image/jpeg') return { error: 'That is not a picture' };
-
   const body = new FormData();
   body.set('file', file);
-  body.set('fileName', 'project.jpg'); // ImageKit adds its own ending, so none overwrites another
+  body.set('fileName', name); // ImageKit adds its own ending, so none overwrites another
   body.set('folder', '/portfolio');
   try {
     const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
@@ -56,5 +55,25 @@ export async function upload(form: FormData): Promise<{ url?: string; error?: st
     return res.ok ? { url: out.url } : { error: `ImageKit: ${out.message}` };
   } catch (e) {
     return { error: `ImageKit: ${why(e)}` };
+  }
+}
+
+/** Keeps a screenshot or a reel's preview (a JPEG or a short clip, made by the admin page). */
+export async function upload(form: FormData): Promise<Sent> {
+  if (!(await isAdmin())) return { error: SIGNED_OUT };
+  const file = form.get('file');
+  if (!(file instanceof File)) return { error: 'That is not a file' };
+  const name = { 'image/jpeg': 'project.jpg', 'video/mp4': 'reel.mp4', 'video/webm': 'reel.webm' }[file.type];
+  return name ? store(file, name) : { error: 'That is not a picture or a clip' };
+}
+
+/** Makes a reel's preview from its link alone: ImageKit keeps the video and cuts 4 silent seconds of it. */
+export async function previewOf(href: unknown): Promise<Sent> {
+  if (!(await isAdmin())) return { error: SIGNED_OUT };
+  try {
+    const { url, error } = await store(await videoOf(String(href)), 'reel.mp4');
+    return url ? { url: `${url}?tr=w-360,h-640,du-4,ac-none` } : { error };
+  } catch (e) {
+    return { error: `No preview made. ${why(e)}` };
   }
 }

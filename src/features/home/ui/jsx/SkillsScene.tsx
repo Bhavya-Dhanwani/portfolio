@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { scene3d } from './scene3d';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   siApachekafka, siArduino, siCplusplus, siCss, siDocker, siExpress, siGit, siGraphql, siGreensock,
@@ -11,6 +12,7 @@ import {
 } from 'simple-icons';
 import { CONCEPT_ICONS } from '../../conceptIcons';
 import { SKILLS } from '../../content';
+import { jumpTo } from './SmoothScroll';
 import styles from '../css/Skills.module.css';
 
 type Icon = { path: string; hex: string };
@@ -199,7 +201,7 @@ const VERT = `varying vec2 vUv; varying float vBack; varying float vFacing;
 void main(){
   vUv = uv;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vBack = clamp((-mv.z - 14.0) / 3.9 * 0.5 + 0.5, 0.0, 1.0);
+  vBack = clamp((-mv.z - 14.0) / 3.0, 0.0, 1.0);
   vFacing = abs(dot(normalize(normalMatrix * vec3(0.0, 0.0, 1.0)), normalize(-mv.xyz)));
   gl_Position = projectionMatrix * mv;
 }`;
@@ -228,6 +230,47 @@ void main(){
 }`;
 
 /**
+ * The wormhole: a clear, straight glass tube down the middle of the screen with me falling inside
+ * it. It is fixed in the world the cards hang in, so its marks run up past me as I fall (uTravel). Glass on
+ * a white page is its edges: they darken where the wall turns away, two long highlights run down the
+ * front, and dashes of ink race along the wall with the fall.
+ */
+const TUBE_VERT = `uniform float uR; uniform float uTall; uniform float uTravel;
+varying vec3 vN; varying vec3 vP; varying vec2 vAt;
+void main(){
+  vec4 mv = modelViewMatrix * vec4(position * vec3(uR, uTall, uR), 1.0);
+  vN = normalMatrix * vec3(position.x, 0.0, position.z);
+  vP = mv.xyz;
+  vAt = vec2(uv.x, position.y * uTall - uTravel);
+  gl_Position = projectionMatrix * mv;
+}`;
+const TUBE_FRAG = `uniform float uClock; uniform float uFront;
+varying vec3 vN; varying vec3 vP; varying vec2 vAt;
+float hash(float n){ return fract(sin(n * 91.7) * 4375.5); }
+void main(){
+  vec3 n = normalize(vN);
+  float turned = 1.0 - abs(dot(n, normalize(-vP)));
+  vec3 col = mix(vec3(0.45, 0.6, 0.7), vec3(0.03, 0.05, 0.08), smoothstep(0.75, 1.0, turned));
+  float a = 0.04 + 0.26 * pow(turned, 2.2) + 0.6 * pow(turned, 9.0);
+  // the dashes: each lane its own length and speed, thin, tapering at the tail
+  float lanes = vAt.x * 34.0;
+  float id = floor(lanes) + uFront * 50.0;
+  float run = fract(vAt.y * (0.1 + 0.08 * hash(id)) - uClock * (0.12 + 0.2 * hash(id + 7.0)) + hash(id + 3.0));
+  float len = 0.12 + 0.3 * hash(id + 11.0);
+  float dash = smoothstep(0.0, len, run) * step(run, len);
+  float thin = 1.0 - smoothstep(0.02, 0.02 + fwidth(lanes) * 1.2, abs(fract(lanes) - 0.5));
+  float ink = dash * thin * step(hash(id + 5.0), mix(0.75, 0.3, uFront)) * mix(0.5, 0.35, uFront);
+  col = mix(col, vec3(0.006), ink);
+  a = max(a, ink);
+  // light along the front wall
+  float shine = uFront * (0.75 * exp(-pow((n.x + 0.74) * 16.0, 2.0)) + 0.4 * exp(-pow((n.x - 0.82) * 30.0, 2.0)));
+  col = mix(col, vec3(1.0), shine);
+  a = max(a, shine);
+  gl_FragColor = vec4(col, a);
+  #include <colorspace_fragment>
+}`;
+
+/**
  * The final picture: the cards behind me, then me with 6G's hover trail, then the cards in front.
  */
 const GLASS = `uniform sampler2D scene; uniform sampler2D avatar; uniform sampler2D ahead; uniform float time; varying vec2 vUv;
@@ -245,10 +288,12 @@ vec2 lens(vec2 uv, float spread) {
 }
 // read through the lens, red and blue a touch apart
 vec4 seen(sampler2D tex, vec2 uv) {
-  if (min(uv.y, 1.0 - uv.y) >= uBand) return texture2D(tex, uv);
-  vec4 c = texture2D(tex, lens(uv, 1.0));
-  c.r = texture2D(tex, lens(uv, 1.1)).r;
-  c.b = texture2D(tex, lens(uv, 0.9)).b;
+  vec4 c = texture2D(tex, uv);
+  if (min(uv.y, 1.0 - uv.y) < uBand) {
+    c = texture2D(tex, lens(uv, 1.0));
+    c.r = texture2D(tex, lens(uv, 1.1)).r;
+    c.b = texture2D(tex, lens(uv, 0.9)).b;
+  }
   return c;
 }
 uniform sampler2D uTrail; uniform float uTrailOn; uniform float uTrailBlur; uniform float uTrailWarp;
@@ -321,27 +366,29 @@ void main(){
 }`;
 
 /**
- * The 6G Studio-style scene: my logos rise round me on their spiral while I float in the middle.
- * Scrolling spins the spiral, dragging me turns me, hovering a logo slows it and names it in a
- * pill by the cursor (phones show the names under the logos). Paused while off screen.
+ * I fall down a glass tube while my skills rise past it in a zigzag, one to the left, one to
+ * the right, each once. Scrolling moves them, dragging me turns me, hovering a card lifts it.
+ * Paused while off screen.
  */
 export default function SkillsScene({ group = 'All' }: { group?: string }) {
   const host = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const want = useRef(group);
   useEffect(() => {
     want.current = group;
   }, [group]);
   const tip = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
+  useEffect(() => scene3d(canvas, (surface) => {
     const el = host.current!;
     const pill = tip.current!;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas: surface, antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setClearColor(0xffffff, 1);
-    el.appendChild(renderer.domElement);
+    const off = new AbortController(); // takes the listeners off again
+    const { signal } = off;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
@@ -460,21 +507,18 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     screen.add(quad);
     const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-    // the logos, laid out exactly like 6G Studio's works (ported from their site's code): 24 slots
-    // on a cylinder round me, radius 3.9. A slot's place in the loop sets its height (0.6 a step)
-    // and its angle (11.25 degrees a step, plus a quarter turn per strand of four), so the logos
-    // rise in columns while the whole spiral slowly turns; scrolling the page spins it on.
-    // Each has a small fixed tilt, and they fade out at the top and bottom of the loop
-    const SLOTS = 24;
+    // the cards, each shown once, taking turns left and right of the tube. Each is one card height
+    // (rise) below the last, so on either side the gap between two is the size of the one opposite.
+    // The scroll alone moves them, from the first at `first` to the last level with me, and the
+    // section is as tall as that takes (Skills.module.css). These meshes are reused down the list
+    const SLOTS = 12;
     const tick = { value: 0 };
-    const STEP = Math.PI / 16; // 11.25 degrees
-    const RISE = 0.6;
-    const SPEED = 0.5; // slots a second
-    const TURN = 0.085 / ((Math.PI / 4) * SPEED); // how much of the steady rise also turns it
-    let radius = 3.9;
-    let card = 1.6;
-    const helix = new THREE.Group();
-    world.add(helix);
+    const FLOW = 0.9; // how fast the tube runs past on its own, a second
+    let card = 1.6; // its height
+    let rise = 1.6; // from the CSS, which needs it too
+    let out = 3; // from the middle of the tube to the middle of a card
+    const zigzag = new THREE.Group();
+    world.add(zigzag);
     const geom = new THREE.PlaneGeometry(CARD_W / CARD_H, 1);
     type Card = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
     const font = getComputedStyle(document.body).getPropertyValue('--font-body') || 'sans-serif';
@@ -494,30 +538,46 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
         }),
       );
       m.rotation.order = 'YXZ';
-      m.userData = { s, v: NaN, name: '', on: false, nudge: 0, strand: 0, delay: Math.random(), seed: [0, 1, 2, 3, 4].map(() => Math.random() * Math.PI * 2) };
-      helix.add(m);
+      m.userData = { s, v: NaN, name: '', on: false, delay: Math.random(), seed: [0, 1, 2, 3, 4].map(() => Math.random() * Math.PI * 2) };
+      zigzag.add(m);
       return m;
     });
     const mod = (a: number, n: number) => ((a % n) + n) % n;
-    const wp = new THREE.Vector3();
-    // the chosen group: the cards go back, the group is dealt round the slots, they come forward again
+
+    const tube = { uR: { value: 1.75 }, uTall: { value: 13 }, uTravel: { value: 0 }, uClock: tick };
+    const wallGeom = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true);
+    const [wallBack, wallFront] = [0, 1].map((f) => {
+      const m = new THREE.Mesh(
+        wallGeom,
+        new THREE.ShaderMaterial({
+          uniforms: { ...tube, uFront: { value: f } },
+          vertexShader: TUBE_VERT, fragmentShader: TUBE_FRAG, side: f ? THREE.FrontSide : THREE.BackSide, transparent: true, depthWrite: false,
+        }),
+      );
+      m.frustumCulled = false;
+      m.renderOrder = -1; // the cards beside it hang in front of the glass
+      world.add(m);
+      return m;
+    });
+    // the chosen group: the cards go back, the new list is dealt from its start, they come forward again
     let names: string[] = [];
-    let span = SLOTS; // slots the shown group's loop uses
     let pending: string[] | null = null;
     let hide = 0; // 6G's exit: 0 shown, 1 every card gone back into the distance
-    let whirl = 0;
-    let whirlTo = 0;
     let since = 99; // seconds since the current group was dealt (the first is simply there)
-    let wanted = 0; // page scroll not yet passed on to the cards
     let shownGroup = '';
+    const section = el.closest('section')!;
+    const deal = (list: string[]) => {
+      names = list;
+      section.style.setProperty('--n', String(list.length));
+      cards.forEach((c) => (c.userData.v = NaN));
+    };
     const choose = (g: string) => {
       if (g === shownGroup) return;
       shownGroup = g;
       pending = g === 'All' ? NAMES : (SKILLS.find((s) => s.group === g)?.items ?? NAMES);
       if (!names.length) {
-        names = pending;
+        deal(pending);
         pending = null;
-        span = names.length >= SLOTS ? SLOTS : Math.max(1, Math.floor(SLOTS / names.length)) * names.length;
       }
       pill.dataset.on = '';
     };
@@ -527,14 +587,10 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     // soft lights shade it live, bright enough underneath that nothing goes black
     const me = new THREE.Group();
     const body = new THREE.Group();
-    // my pose for coming and going (lying asleep, standing, falling on my face), between me and my body
+    // my pose for coming and going (on my back, upright, on my face), between me and my body
     const pose = new THREE.Group();
     pose.add(body);
     me.add(pose);
-    // asleep is a quarter turn to face the right, then a quarter turn over onto my back: lying
-    // across the screen, head to the left, face up, as if on a bed. Applied y then z, then x for
-    // falling forward onto my face
-    pose.rotation.order = 'ZYX';
     scene.add(new THREE.HemisphereLight(0xffffff, 0xc8c8d0, 3.1));
     const key = new THREE.DirectionalLight(0xffffff, 1.8);
     key.position.set(3, 5, 6);
@@ -543,6 +599,7 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     back.position.set(-4, 2, -5);
     scene.add(back);
     // a soft glow round my edges, like Blender's preview
+    const wall = { value: 1 }; // the tube's edge as the camera sees it: sideways per unit away
     const rim = { value: new THREE.Color(0xe4ecff).multiplyScalar(0.35) };
     // my limbs and clothes drift on their own, like 6G's: each bone wobbles round its pose on a
     // few slow sine waves; the cloth bones (sleeves, hems, cuffs) swell faster and lift when scrolling
@@ -570,6 +627,19 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
         o.frustumCulled = false;
         o.material.onBeforeCompile = (s: THREE.WebGLProgramParametersWithUniforms) => {
           s.uniforms.rim = rim;
+          // I stay inside the glass however I'm turned: towards the tube's edge, as seen from the
+          // camera, my reach eases off and stops just short of it
+          s.uniforms.uWall = wall;
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWall;').replace(
+            '#include <project_vertex>',
+            `#include <project_vertex>
+            float most = -mvPosition.z * uWall * 0.93;
+            float over = abs(mvPosition.x) / most - 0.78;
+            if (over > 0.0) {
+              mvPosition.x = sign(mvPosition.x) * most * (0.78 + 0.22 * (1.0 - exp(-over / 0.22)));
+              gl_Position = projectionMatrix * mvPosition;
+            }`,
+          );
           s.fragmentShader = s.fragmentShader
             .replace('#include <common>', '#include <common>\nuniform vec3 rim;')
             // the pink shoes are glossy patent
@@ -611,9 +681,13 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       camera.position.set(0, 0, 14);
       camera.fov = 30;
       camera.updateProjectionMatrix();
-      radius = narrow ? 2.2 : 3.9;
-      card = narrow ? 1.1 : 1.6;
-      tall = narrow ? 4.4 : 5.2;
+      tall = narrow ? 2.7 : 4.7;
+      tube.uR.value = narrow ? 0.9 : 1.9;
+      wall.value = Math.tan(Math.asin(tube.uR.value / 14));
+      rise = parseFloat(getComputedStyle(section).getPropertyValue('--rise'));
+      card = rise / 1.04;
+      const half = (card * CARD_W) / CARD_H / 2;
+      out = Math.min(tube.uR.value + half + 1, 14 * Math.tan(Math.PI / 12) * camera.aspect - half - 0.08);
     }
     const ro = new ResizeObserver(size);
     ro.observe(el);
@@ -627,7 +701,7 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     });
 
     // input: dragging me turns me round my own axis, with a little throw; dragging the logos or
-    // the empty space does nothing. Hover names the logo and holds the tunnel
+    // the empty space does nothing. Hovering a card lifts it
     const ray = new THREE.Raycaster();
     const ptr = new THREE.Vector2(9, 9);
     let turn = 0;
@@ -682,13 +756,12 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       ptr.set(9, 9);
       label(null);
     };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerdown', down);
-    addEventListener('pointerup', up);
-    el.addEventListener('pointerleave', leave);
+    el.addEventListener('pointermove', move, { signal });
+    el.addEventListener('pointerdown', down, { signal });
+    addEventListener('pointerup', up, { signal });
+    el.addEventListener('pointerleave', leave, { signal });
 
     // scroll progress through the tall section
-    const section = el.closest('section')!;
     const progress = () => {
       const b = section.getBoundingClientRect();
       return Math.min(1, Math.max(0, -b.top / Math.max(1, b.height - innerHeight)));
@@ -698,11 +771,10 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     const io = new IntersectionObserver(([e]) => (on = e.isIntersecting));
     io.observe(el);
 
-    const clock = new THREE.Clock();
+    let last = performance.now();
     let t = 0;
-    let scroll = 0;
-    let spin = 0;
-    let pace = 1;
+    let moved = NaN; // how far the scroll has brought the cards up
+    let held = false; // a new list starts from the top of the section: I stay where I am, not fall in again
     const eye = new THREE.Vector2();
     let pPrev = 0;
     let arrive = still ? 1 : 0; // the entrance, over the first stretch of the section's scroll
@@ -711,26 +783,21 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     const loop = () => {
       raf = requestAnimationFrame(loop);
       if (!on) return;
-      const dt = Math.min(clock.getDelta(), 0.05);
-      // hovering a logo slows the spiral to a fifth, so it can be read
-      pace += ((hovered && hovered !== me ? 0.2 : 1) - pace) * (1 - Math.exp(-5 * dt));
+      const now = performance.now();
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
       const p = progress();
       if (!still) t += dt;
       tick.value = t;
       if (!pending && hide < 1) since += dt;
-      const steady = still ? 0 : SPEED * dt * pace;
-      // a new group is dealt in with a quick whirl, like 6G's
       const ease = (a: number, b: number, r: number) => a + (b - a) * (1 - Math.exp(-r * dt));
-      whirl = ease(whirl, whirlTo, whirlTo > whirl ? 12 : 2.4);
-      if (whirlTo && whirl > 26 * 0.85) whirlTo = 0;
-      // scrolling the page runs through the cards, like 6G's wheel: scrolling the whole section
-      // passes most cards of the group once; lightly eased, as Lenis already smooths the scroll
-      wanted += (p - pPrev) * names.length * 0.8;
-      const glide = wanted * (1 - Math.exp(-14 * dt));
-      wanted -= glide;
-      const extra = (still ? 0 : whirl * 0.03 * dt) + glide;
-      scroll += steady + extra;
-      spin += steady * TURN + extra;
+      // lightly eased, as Lenis already smooths the scroll
+      const first = Math.min(1.9, ((names.length - 1) * rise) / 2); // a short list starts centred
+      const goal = p * ((names.length - 1) * rise - first);
+      const was = moved;
+      moved = Number.isNaN(moved) ? goal : ease(moved, goal, 14);
+      tube.uTravel.value += (still ? 0 : FLOW * dt) + (Number.isNaN(was) ? 0 : moved - was);
+      const scroll = (first + moved) / rise; // the place in the list that is level with me
       if (!grabbed) {
         turnVel *= 0.93;
         turn += turnVel;
@@ -748,51 +815,38 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       }
       choose(want.current);
       // changing group: the cards go back into the distance one after another, the new group
-      // is dealt round the slots, and they come forward again with a whirl
+      // is dealt from the top of the section, and they come forward again
       if (pending) {
         hide = Math.min(1, hide + dt / 0.7);
         if (hide === 1) {
-          names = pending;
+          deal(pending);
           pending = null;
-          span = names.length >= SLOTS ? SLOTS : Math.max(1, Math.floor(SLOTS / names.length)) * names.length;
-          cards.forEach((c) => (c.userData.v = NaN));
-          whirlTo = 26;
+          held = true;
+          jumpTo(section.getBoundingClientRect().top + scrollY);
+          pPrev = 0;
+          moved = NaN;
           since = 0;
         }
       } else hide = Math.max(0, hide - dt / 0.9);
       for (const c of cards) {
         const u = c.userData;
         const s = u.seed as number[];
-        // the loop is always about as long as the screen is tall: a big list fills it once with
-        // no repeats; a smaller group goes round as many whole times as fit (a tiny one many
-        // times, a medium one fewer), so the spiral is always full and the copies evenly spaced
-        const L = span;
-        if (u.s >= L) {
-          u.on = false;
-          continue;
-        }
-        const raw = mod(u.s - scroll + L / 2, L) - L / 2;
-        const v = Math.round(scroll + raw);
+        const ts = mod(u.s - scroll + SLOTS / 2, SLOTS) - SLOTS / 2;
+        const v = Math.round(scroll + ts);
+        u.on = v >= 0 && v < names.length;
+        if (!u.on) continue;
         if (v !== u.v) {
           u.v = v;
-          const o = mod(v, names.length);
-          u.on = true;
-          u.nudge = 0;
-          u.strand = mod(v, 4);
-          if (u.on) {
-            u.name = names[o];
-            c.material.uniforms.uTint.value.set(cardBg(u.name)).convertSRGBToLinear();
-            c.material.uniforms.map.value = artFor(u.name);
-          }
+          u.name = names[v];
+          c.material.uniforms.uTint.value.set(cardBg(u.name)).convertSRGBToLinear();
+          c.material.uniforms.map.value = artFor(u.name);
         }
-        const ts = raw + u.nudge;
-        const ang = ts * STEP + u.strand * (Math.PI / 2) + STEP * scroll - (Math.PI / 4) * spin;
+        const side = mod(v, 2) ? 1 : -1;
         const go = THREE.MathUtils.clamp(hide * 1.7 - u.delay * 0.7, 0, 1);
         const g2 = go * go;
-        c.position.set(Math.sin(ang) * radius, -ts * RISE + g2 * (u.delay - 0.5) * 2, Math.cos(ang) * radius - g2 * 2.6);
-        c.rotation.set((s[3] / Math.PI - 1) * 0.105, ang, (s[4] / Math.PI - 1) * 0.07);
-        c.scale.setScalar(card * (1 - g2 * 0.1));
-        const fade = THREE.MathUtils.smoothstep(Math.abs(ts), L / 2 - 1.6, L / 2 - 0.3);
+        c.position.set(side * out, -ts * rise + g2 * (u.delay - 0.5) * 2, 0.3 - g2 * 2.6);
+        c.rotation.set((s[3] / Math.PI - 1) * 0.1, -side * 0.32 + Math.sin(t * 0.5 + s[0]) * 0.08, (s[4] / Math.PI - 1) * 0.13);
+        c.scale.setScalar(card * (1 - g2 * 0.1) * (1 + c.material.uniforms.uHover.value * 0.08));
         // 6G's glow: each card comes in as its colour with light sweeping across, then its
         // logo fades in, one after another; going out the light comes back and it washes away
         const un = c.material.uniforms;
@@ -803,22 +857,25 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
         );
         un.uHide.value = melt;
         un.uHover.value += ((hovered === c ? 1 : 0) - un.uHover.value) * (1 - Math.exp(-9 * dt));
-        un.uAlpha.value = (1 - fade) * (1 - THREE.MathUtils.smoothstep(melt, 0.6, 1));
+        un.uAlpha.value = (1 - THREE.MathUtils.smoothstep(melt, 0.6, 1));
       }
       // only I lean a touch after the cursor; the camera and the cards stay put
       eye.lerp(ptr.x === 9 ? new THREE.Vector2() : ptr, 1 - Math.exp(-3 * dt));
 
-      // Both on the scroll. Coming in (the first quarter of the section) I fall out of the wormhole at
-      // the top, asleep on my back as if on a bed, formed of its pixels as I come through, turning
+      // Both on the scroll. Coming in (about the first screen of scroll) I fall out of the wormhole at
+      // the top, asleep on my back, formed of its pixels as I come through, turning
       // upright as I fall into my place. In the middle I float among the logos. Going out (the
-      // last fifth) I fall forward onto my face and sink down into the wormhole at the bottom
+      // last stretch) I fall forward onto my face and sink down into the wormhole at the bottom
       if (!still) {
         // the section's progress past its pinned stretch too, so I start falling in as it settles
         // and am still sinking out as it leaves: no empty stretch either side
         const sb = section.getBoundingClientRect();
-        const v = -sb.top / Math.max(1, sb.height - innerHeight);
-        arrive = ease(arrive, THREE.MathUtils.clamp((v + 0.05) / 0.25, 0, 1), 10);
-        away = ease(away, THREE.MathUtils.clamp((v - 0.82) / 0.25, 0, 1), 10);
+        const v = -sb.top / innerHeight; // in screens
+        const long = sb.height / innerHeight - 1;
+        const arrived = THREE.MathUtils.clamp((v + 0.2) / Math.min(0.95, long * 0.55), 0, 1);
+        if (arrived === 1 || v < -0.3) held = false;
+        arrive = ease(arrive, held ? 1 : arrived, 10);
+        away = ease(away, THREE.MathUtils.clamp((v - long + Math.min(0.68, long * 0.35)) / 0.95, 0, 1), 10);
       }
       const a = arrive;
       // one free fall: I drop out of the top, quick at first and slowing as I come to my place,
@@ -831,17 +888,13 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
         1 - THREE.MathUtils.smoothstep(a, 0.6, 0.9),
         THREE.MathUtils.smoothstep(away, 0.05, 0.3),
       );
-      // turning over as I fall: from asleep on my back to upright, then facing you; leaving, I fall
-      // forward onto my face
-      pose.rotation.set(
-        THREE.MathUtils.smoothstep(away, 0, 0.4) * Math.PI * 0.45,
-        (1 - THREE.MathUtils.smoothstep(stand, 0.35, 1)) * (Math.PI / 2),
-        (1 - stand) * (Math.PI / 2),
-      );
+      // turning over as I fall: from asleep on my back to upright; leaving, I fall forward onto my
+      // face. Both towards and away from you, never across, or I would stick out of the tube
+      pose.rotation.x = (THREE.MathUtils.smoothstep(away, 0, 0.4) - (1 - stand)) * Math.PI * 0.45;
 
       // I sway on my own; only dragging me turns me
       me.scale.setScalar(tall);
-      me.position.set(eye.x * 0.12, Math.sin(t * 0.8) * 0.15 + eye.y * 0.08 + comeY + sinkY, 0);
+      me.position.set(eye.x * 0.08, Math.sin(t * 0.8) * 0.15 + eye.y * 0.08 + comeY + sinkY, 0);
       const settled = Math.min(THREE.MathUtils.smoothstep(a, 0.85, 1), 1 - THREE.MathUtils.smoothstep(away, 0, 0.2));
       me.rotation.z = Math.sin(t * 0.6) * 0.05 * settled;
       me.rotation.y = eye.x * 0.08;
@@ -851,16 +904,20 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       stepField(dt);
       glass.uniforms.uTrailOn.value = fieldOn ? 1 : 0;
       glass.uniforms.time.value = t;
-      // the tunnel without me, then me alone on a clear target
-      // the logos behind me, then me alone, then the logos in front of me, each on its own target
-      const all = cards;
-      const isAhead = all.map((c) => c.getWorldPosition(wp).z > 0);
+      // what is behind me (the tube's back wall, cards gone back on a change of group), then what is in front (its front wall,
+      // the cards), then me alone, each on its own target
+      const isAhead = cards.map((c) => c.position.z > 0);
+      const show = (ahead: boolean) => {
+        cards.forEach((c, i) => (c.visible = c.userData.on && isAhead[i] === ahead));
+        wallFront.visible = ahead;
+        wallBack.visible = !ahead;
+      };
       me.visible = false;
-      all.forEach((c, i) => (c.visible = c.userData.on && !isAhead[i]));
+      show(false);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setClearColor(0x000000, 0);
-      all.forEach((c, i) => (c.visible = c.userData.on && isAhead[i]));
+      show(true);
       renderer.setRenderTarget(front);
       renderer.render(scene, camera);
       me.visible = true;
@@ -869,7 +926,7 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       renderer.render(scene, camera);
       renderer.setClearColor(0xffffff, 1);
       world.visible = true;
-      all.forEach((c) => (c.visible = c.userData.on));
+      cards.forEach((c) => (c.visible = c.userData.on));
       renderer.setRenderTarget(null);
       renderer.render(screen, flat);
     };
@@ -880,10 +937,10 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
-      removeEventListener('pointerup', up);
-      cards.forEach((c) => c.material.dispose());
+      off.abort();
+      [...cards, wallBack, wallFront].forEach((c) => c.material.dispose());
       art.forEach((tx) => tx.dispose());
-      [geom, quad.geometry].forEach((g) => g.dispose());
+      [geom, wallGeom, quad.geometry].forEach((g) => g.dispose());
       me.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
         o.geometry.dispose();
@@ -895,14 +952,15 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       mine.dispose();
       front.dispose();
       target.dispose();
+      renderer.resetState(); // the next run gets the same canvas
       renderer.dispose();
-      renderer.domElement.remove();
     };
-  }, []);
+  }), []);
 
   return (
     <div ref={host} className={styles.scene}>
       <span ref={tip} className={styles.tip} aria-hidden />
+      <canvas ref={canvas} />
     </div>
   );
 }

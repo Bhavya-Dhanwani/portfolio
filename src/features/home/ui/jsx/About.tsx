@@ -32,10 +32,10 @@ export default function About() {
       </h2>
       <div className={styles.me}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ABOUT.image} width={460} height={1366} alt={`${SITE.name}, walking in with a coffee`} loading="lazy" />
+        <img draggable={false} src={ABOUT.image} width={460} height={1366} alt={`${SITE.name}, walking in with a coffee`} loading="lazy" />
         {/* the same picture in ink, seen only through the spotlight (AboutPlay) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img data-ink className={styles.ink} src={ABOUT.ink} width={460} height={1366} alt="" loading="lazy" />
+        <img data-ink draggable={false} className={styles.ink} src={ABOUT.ink} width={460} height={1366} alt="" loading="lazy" />
       </div>
       <p className={styles.born}>{born.replace('{age}', age)}</p>
       <p className={styles.dreams}>{dreams}</p>

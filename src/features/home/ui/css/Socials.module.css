@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100svh;
-  padding: clamp(56px, 9svh, 110px) var(--edge) var(--edge);
+  padding: clamp(96px, 12.5svh, 130px) var(--edge) var(--edge); /* the top: clear of the bar */
   background: #fff;
   color: #111;
   font-family: var(--font-body), sans-serif;

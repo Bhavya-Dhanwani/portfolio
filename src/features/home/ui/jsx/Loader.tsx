@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Logo from '@/shared/ui/jsx/Logo';
 import { SITE } from '../../content';
+import { flying } from './flight';
 import styles from '../css/Loader.module.css';
 
 /**
@@ -14,11 +15,12 @@ import styles from '../css/Loader.module.css';
 export default function Loader() {
   const [n, setN] = useState(0);
   const [done, setDone] = useState(false);
-  const [gone, setGone] = useState(false);
+  const [gone, setGone] = useState(flying); // coming from a project's page: nothing to load, nothing to cover
   const [typed, setTyped] = useState(false); // the count waits for its font, so it never swaps mid-count
   const shown = useRef(0);
 
   useEffect(() => {
+    if (gone || shown.current === 1) return; // back from another page: it has played
     const root = document.documentElement;
     root.style.overflow = 'hidden';
     let fonts = false;
@@ -52,6 +54,7 @@ export default function Loader() {
       removeEventListener('load', onLoad);
       root.style.overflow = '';
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens
   }, []);
 
   // once the sheet has lifted, give the page back

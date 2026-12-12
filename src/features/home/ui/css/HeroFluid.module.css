@@ -14,16 +14,33 @@
   line-height: 1.2;
 }
 
-/* One quiet bar: who I am on the left, two links and the lime button on the right. */
+/*
+ * One quiet bar: who I am on the left, two links and the Contact button on the right. It stays on
+ * screen all the way down the page, over a strip of white that fades out below it, so whatever
+ * scrolls past goes under it cleanly.
+ */
 .top {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 10;
+  pointer-events: none; /* the gap in the middle lets clicks through */
   top: var(--edge);
   left: var(--edge);
   right: var(--edge);
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.top::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--edge)) calc(-1 * var(--edge)) -14px;
+  background: linear-gradient(to top, #fff0, #fff 38%);
+}
+
+.top > * {
+  pointer-events: auto;
 }
 
 .brand {
@@ -91,41 +108,69 @@
   transform-origin: left;
 }
 
-/* The lime pill fills with ink from the bottom; its letters roll and turn lime. */
+/*
+ * An ink pill with a lime disc at its end. On hover the disc spreads until the whole pill is lime,
+ * and its arrow drops through, pointing down to where it goes.
+ */
 .cta {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  display: inline-block;
-  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 6px 0 20px;
   border-radius: 999px;
-  background: #d4ff3f;
-  font-size: 14px;
-  translate: var(--bx, 0) var(--by, 0); /* leans to the cursor (HeroPlay) */
+  background: var(--ink);
+  color: #fff;
+  font-size: 16px;
   transition:
-    color 0.35s ease,
-    translate 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    color 0.3s ease,
+    scale 0.3s ease;
 }
 
-.cta::before {
+.drop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--ink);
+}
+
+.drop::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: inherit;
-  background: var(--ink);
-  translate: 0 101%;
-  transition: translate 0.45s cubic-bezier(0.7, 0, 0.2, 1);
+  border-radius: 50%;
+  background: #d4ff3f;
+  transition: scale 0.55s cubic-bezier(0.7, 0, 0.2, 1);
 }
 
 .cta:hover,
 .cta:focus-visible {
-  color: #d4ff3f;
+  color: var(--ink);
 }
 
-.cta:hover::before,
-.cta:focus-visible::before {
-  translate: 0 0;
+.cta:hover .drop::before,
+.cta:focus-visible .drop::before {
+  scale: 9;
+}
+
+.cta:hover svg,
+.cta:focus-visible svg {
+  animation: drop 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+@keyframes drop {
+  49% {
+    translate: 0 30px;
+  }
+  50% {
+    translate: 0 -30px;
+  }
 }
 
 .cta:active {
@@ -360,6 +405,18 @@
   .role,
   .links {
     display: none;
+  }
+
+  .cta {
+    gap: 8px;
+    height: 40px;
+    padding-left: 16px;
+    font-size: 15px;
+  }
+
+  .drop {
+    width: 28px;
+    height: 28px;
   }
 }
 
