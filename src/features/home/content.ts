@@ -20,7 +20,7 @@ export interface Project {
   image: string;
 }
 
-/** The ones worth showing, strongest first. */
+/** The ones worth showing, strongest first. Only the starting point: the saved ones live in the database (store.ts). */
 export const PROJECTS: Project[] = [
   {
     name: 'Sasta Docker',
@@ -108,8 +108,21 @@ export const ABOUT = {
   ink: '/me/about-ink.webp', // the same photo traced in ink, line for line
 };
 
-/** Where to find me. Add a row here and it shows in the Socials section. */
-export const SOCIALS: { name: string; handle: string; href: string }[] = [
+export interface Social {
+  /** which logo it wears (socialsScene.ts) */
+  name: string;
+  handle: string;
+  href: string;
+}
+
+/** What the admin page can change. */
+export interface Content {
+  projects: Project[];
+  socials: Social[];
+}
+
+/** Where to find me. The starting point, like PROJECTS. */
+export const SOCIALS: Social[] = [
   { name: 'GitHub', handle: '@Bhavya-Dhanwani', href: GITHUB },
   { name: 'LinkedIn', handle: '/in/bhavya-dhanwani', href: 'https://www.linkedin.com/in/bhavya-dhanwani' },
   { name: 'X', handle: '@BhavyaDhanwani', href: 'https://x.com/BhavyaDhanwani' },

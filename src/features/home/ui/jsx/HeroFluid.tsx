@@ -5,6 +5,7 @@ import { PORTRAIT, SITE, TAGLINE } from '../../content';
 import HeroPlay from './HeroPlay';
 import Ribbon from './Ribbon';
 import Roll from './Roll';
+import Stretch from './Stretch';
 import styles from '../css/HeroFluid.module.css';
 
 const LINKS = [
@@ -15,8 +16,9 @@ const LINKS = [
 /**
  * The home hero, set like a minimal poster: me blindfolded, looking up, cut out on white; my
  * first and last name either side of me; the line on top; a slowly turning badge in the corner.
- * No entrance animation. Small touches on hover only: letters roll, the
- * badge whirls and fills, a line draws under the corner note.
+ * No entrance animation, and nothing follows the cursor but my name's
+ * letters, which stretch towards it. On hover the links' letters roll, the badge whirls and fills, a
+ * line draws under the corner note.
  */
 export default function HeroFluid() {
   return (
@@ -53,10 +55,10 @@ export default function HeroFluid() {
       </div>
 
       <p className={styles.first}>
-        <Roll text={SITE.first} />
+        <Stretch text={SITE.first} up />
       </p>
       <p className={styles.last}>
-        <Roll text={SITE.last} />
+        <Stretch text={SITE.last} after={SITE.first.length} />
       </p>
 
       <svg className={styles.badge} viewBox="0 0 100 100" aria-hidden="true">

@@ -4,7 +4,6 @@
  */
 .about {
   --edge: clamp(16px, 1.6vw, 28px);
-  position: relative; /* the letters are measured from here */
   display: grid;
   grid-template:
     'left   me dreams' auto
@@ -32,16 +31,6 @@
   line-height: 1;
   letter-spacing: -0.045em;
   white-space: nowrap;
-}
-
-/* the top word's letters hang and stretch down; the bottom one's stand and stretch up */
-.ch {
-  display: inline-block;
-  transform-origin: 50% 8%;
-}
-
-.right .ch {
-  transform-origin: 50% 82%;
 }
 
 .left {

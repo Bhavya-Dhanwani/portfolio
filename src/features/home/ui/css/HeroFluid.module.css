@@ -160,9 +160,6 @@
   translate: -53.7% 0;
   height: var(--ph);
   aspect-ratio: 851 / 887;
-  /* I lean towards the cursor, from the waist (HeroPlay) */
-  transform-origin: 50% 100%;
-  transform: translateX(calc(var(--mx, 0) * 8px)) rotate(calc(var(--mx, 0) * 0.8deg));
   /* the bust fades into the page at the bottom, like the posters, so there is no hard cut */
   mask-image: linear-gradient(to bottom, #000 72%, transparent 98%);
 }
@@ -183,7 +180,6 @@
   top: 48svh;
   width: 100%;
   height: 30svh;
-  transform: translate(calc(var(--mx, 0) * -10px), calc(var(--my, 0) * -8px));
   overflow: visible; /* its ends run past the screen, so moving it never shows them */
   pointer-events: none;
   font-family: var(--font-wide), sans-serif;
@@ -205,7 +201,7 @@
   position: absolute;
   bottom: calc(var(--ph) * 0.83);
   translate: 0 50%;
-  transform: translate(calc(var(--mx, 0) * -5px), calc(var(--my, 0) * -8px + var(--sy, 0) * var(--sink)));
+  transform: translateY(calc(var(--sy, 0) * var(--sink)));
   font-family: var(--font-wide), sans-serif;
   font-weight: 700;
   font-size: min(5.4vw, calc((50vw - var(--clear) - var(--edge)) / 6.1));
@@ -229,6 +225,7 @@
   left: var(--edge);
   bottom: var(--edge);
   width: clamp(84px, 8vw, 120px);
+  cursor: default;
   font-size: 9.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -285,6 +282,7 @@
   z-index: 2;
   right: var(--edge);
   bottom: var(--edge);
+  cursor: default;
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -333,6 +331,7 @@
 
   .first,
   .last {
+    --tall: 0.5; /* the line is close above, so they stretch less */
     top: var(--names);
     bottom: auto;
     translate: none;

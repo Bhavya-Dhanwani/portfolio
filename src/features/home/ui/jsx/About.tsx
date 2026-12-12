@@ -3,18 +3,11 @@
 import { useSyncExternalStore } from 'react';
 import { ABOUT, SITE, ageOn } from '../../content';
 import AboutPlay from './AboutPlay';
+import Stretch from './Stretch';
 import styles from '../css/About.module.css';
 
 const noop = () => () => {};
 const todayAge = () => String(ageOn(new Date()));
-
-/** A word in single letters, so each can stretch on its own (AboutPlay). */
-const spell = (word: string) =>
-  [...word].map((ch, i) => (
-    <span key={i} data-letter className={styles.ch}>
-      {ch === ' ' ? '\u00a0' : ch}
-    </span>
-  ));
 
 /**
  * Who I am, as one poster: me walking in down the middle, the headline split either side of me
@@ -29,12 +22,12 @@ export default function About() {
   return (
     <section id="about" className={styles.about} aria-label="About">
       <AboutPlay />
-      <h2 className={styles.line} aria-label={`${left} ${right}`}>
-        <span className={styles.left} aria-hidden="true">
-          {spell(left)}
-        </span>
-        <span className={styles.right} aria-hidden="true">
-          {spell(right)}
+      <h2 className={styles.line}>
+        <span className={styles.left}>
+          <Stretch text={left} />
+        </span>{' '}
+        <span className={styles.right}>
+          <Stretch text={right} up after={left.length} />
         </span>
       </h2>
       <div className={styles.me}>

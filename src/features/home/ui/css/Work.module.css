@@ -24,6 +24,7 @@
   height: 100svh;
   min-height: 600px;
   overflow: hidden;
+  cursor: default; /* the words change as it scrolls: no typing cursor over them */
 }
 
 .canvas {

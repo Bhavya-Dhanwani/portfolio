@@ -1,14 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { PROJECTS } from '../../content';
+import type { Project } from '../../content';
 import Roll from './Roll';
 import { glideTo } from './SmoothScroll';
 import { mountWorkScene } from './workScene';
 import styles from '../css/Work.module.css';
 
-const N = PROJECTS.length;
 const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Scrolls project i of n to the middle of the wall. */
+function glideToProject(track: HTMLElement, i: number, n: number) {
+  const t = (i + 0.25) / (n - 0.5); // where the scene's dwell() lands exactly on i
+  glideTo(track.getBoundingClientRect().top + scrollY + t * (track.offsetHeight - innerHeight));
+}
 
 /**
  * Selected work, on the same white page as the hero. One screenshot per project rises in as the
@@ -16,7 +21,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * project comes to the middle. Under the wall, the one in the middle: number and name on the left; what it is,
  * what it is built with and where to see it on the right.
  */
-export default function Work() {
+export default function Work({ projects }: { projects: Project[] }) {
+  const N = projects.length;
   const track = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
@@ -29,25 +35,19 @@ export default function Work() {
     let dead = false;
     document.fonts.ready.then(() => {
       if (dead || !canvas.current || !track.current) return;
-      stop = mountWorkScene(canvas.current, track.current, PROJECTS, setActive, go, peek.current, pill.current!);
+      const el = track.current;
+      const go = (i: number) => glideToProject(el, i, projects.length);
+      stop = mountWorkScene(canvas.current, el, projects, setActive, go, peek.current, pill.current!);
     });
     return () => {
       dead = true;
       stop?.();
     };
-  }, []);
-
-  /** Scrolls project i to the middle of the wall. */
-  function go(i: number) {
-    const el = track.current;
-    if (!el) return;
-    const t = (i + 0.25) / (N - 0.5); // where the scene's dwell() lands exactly on i
-    glideTo(el.getBoundingClientRect().top + scrollY + t * (el.offsetHeight - innerHeight));
-  }
+  }, [projects]);
 
   const on = active >= 0;
   const at = Math.max(active, 0);
-  const p = PROJECTS[at];
+  const p = projects[at];
 
   return (
     <section id="work" className={styles.work} aria-label="Selected work">
@@ -90,11 +90,11 @@ export default function Work() {
           </article>
 
           <nav className={styles.nav} aria-label="Projects">
-            {PROJECTS.map((q, i) => (
+            {projects.map((q, i) => (
               <button
                 key={q.name}
                 type="button"
-                onClick={() => go(i)}
+                onClick={() => glideToProject(track.current!, i, N)}
                 onPointerEnter={() => (peek.current.i = i)}
                 onPointerLeave={() => (peek.current.i = -1)}
                 aria-current={i === active || undefined}

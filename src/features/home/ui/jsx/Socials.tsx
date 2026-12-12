@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { SOCIALS } from '../../content';
+import type { Social } from '../../content';
 import Roll from './Roll';
 import { socialsScene } from './socialsScene';
 import styles from '../css/Socials.module.css';
@@ -11,7 +11,7 @@ import styles from '../css/Socials.module.css';
  * each place as its own logo, solid and big, over its name. They watch the
  * cursor, and the hovered one comes forward. Only the logo and its text can be clicked. The links are plain links, so they work with or without the 3D.
  */
-export default function Socials() {
+export default function Socials({ socials }: { socials: Social[] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
@@ -24,7 +24,7 @@ export default function Socials() {
       <div className={styles.stage}>
         <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
         <ul ref={list} className={styles.list}>
-          {SOCIALS.map((s) => (
+          {socials.map((s) => (
             <li key={s.name}>
               <a href={s.href} target="_blank" rel="noopener noreferrer" className={styles.link} data-mark={s.name}>
                 <span className={styles.slot}>

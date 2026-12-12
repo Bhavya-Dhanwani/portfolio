@@ -1,3 +1,4 @@
+import { getContent } from '@/features/home/store';
 import About from '@/features/home/ui/jsx/About';
 import Footer from '@/features/home/ui/jsx/Footer';
 import HeroFluid from '@/features/home/ui/jsx/HeroFluid';
@@ -7,16 +8,17 @@ import SmoothScroll from '@/features/home/ui/jsx/SmoothScroll';
 import Socials from '@/features/home/ui/jsx/Socials';
 import Work from '@/features/home/ui/jsx/Work';
 
-export default function Home() {
+export default async function Home() {
+  const { projects, socials } = await getContent();
   return (
     <main>
       <SmoothScroll />
       <Loader />
       <HeroFluid />
-      <Work />
+      <Work projects={projects} />
       <Skills />
       <About />
-      <Socials />
+      <Socials socials={socials} />
       <Footer />
     </main>
   );
