@@ -3,7 +3,7 @@ import styles from '../css/Roll.module.css';
 
 /**
  * A word whose letters roll up one after another when its link is hovered: each letter slides
- * out the top while its copy (a text-shadow one line down) slides in. Screen readers get the
+ * out the top while its copy (a text-shadow below the line) slides in. Screen readers get the
  * plain word.
  */
 export default function Roll({ text }: { text: string }) {

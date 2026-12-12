@@ -86,14 +86,25 @@ export const SKILLS: { group: string; items: string[] }[] = [
   { group: 'Hardware', items: ['Arduino'] },
 ];
 
-/** Who I am, in my own words from bhavyadhanwani.dev. */
+/** My birthday, 27 April 2008: the About section works my age out from it. */
+export const BIRTHDAY = new Date(2008, 3, 27);
+
+/** Whole years since BIRTHDAY, as of `now`. */
+export function ageOn(now: Date) {
+  const had = now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() >= 27);
+  return now.getFullYear() - BIRTHDAY.getFullYear() - (had ? 0 : 1);
+}
+
+/** Who I am, in my own words from bhavyadhanwani.dev. "{age}" becomes my age. */
 export const ABOUT = {
-  line: 'Converting caffeine to code since day 0.',
+  /** one headline, split either side of me */
+  line: ['Caffeine', 'to code.'],
   body: [
-    "An 18 year old surviving from day 0, when I was born on this planet named Earth.",
-    "Converting caffeine to code, with some high dreams. 'Cause my name itself says Big Money.",
+    'An {age} year old surviving from day 0, when I was born on this planet named Earth.',
+    "With some high dreams, 'cause my name itself says Big Money.",
   ],
-  sign: 'As my name is... Bhavya Dhanwani',
+  /** me walking in with a coffee, cut out on transparent */
+  image: '/me/about.webp',
 };
 
 /** Where to find me. Add a row here and it shows in the Socials section. */

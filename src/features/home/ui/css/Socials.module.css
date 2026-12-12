@@ -1,125 +1,126 @@
+/* one screen: the headline, the four logos taking all the room that is left, the footer */
 .socials {
   --edge: clamp(16px, 1.6vw, 28px);
-  --ink: #111;
-  --lime: #d4ff3f;
-  --ease: cubic-bezier(0.7, 0, 0.2, 1);
-  padding: clamp(80px, 14vh, 160px) var(--edge) var(--edge);
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: clamp(56px, 9svh, 110px) var(--edge) var(--edge);
   background: #fff;
-  color: var(--ink);
+  color: #111;
   font-family: var(--font-body), sans-serif;
   font-weight: 600;
   font-size: 13px;
   line-height: 1.2;
 }
 
-.label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  text-transform: uppercase;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-
 .title {
-  margin: clamp(24px, 4vh, 48px) 0 clamp(40px, 8vh, 96px);
-  padding-bottom: 0.08em;
+  margin: 0;
+  padding-bottom: 0.08em; /* room under the letters */
   font-family: var(--font-wide), sans-serif;
   font-weight: 700;
-  font-size: clamp(44px, 6.4vw, 112px);
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+  font-size: clamp(40px, 6.2vw, 112px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+}
+
+/* the logos are drawn here, under the links that own them */
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid #1111;
 }
 
 .list li {
-  border-bottom: 1px solid #1111;
-}
-
-/* one row per place: the name big on the left, the handle and an arrow on the right */
-.row {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: grid;
-  grid-template-columns: 1fr auto auto;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: clamp(14px, 2.4vh, 24px) 12px;
-  transition: color 0.4s ease;
+  padding-bottom: clamp(24px, 5svh, 56px);
+  text-align: center;
+  touch-action: manipulation;
+  pointer-events: none; /* only the logo and the words, not the empty space around them */
 }
 
-/* hovered, the row fills with ink from below and its words turn white */
-.row::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: var(--ink);
-  translate: 0 101%;
-  transition: translate 0.5s var(--ease);
+.logo,
+.name,
+.handle {
+  pointer-events: auto;
 }
 
-.row:hover,
-.row:focus-visible {
-  color: #fff;
+/* the space a logo stands in */
+.slot {
+  flex: 1;
+  align-self: stretch;
+  min-height: 220px;
+  container-type: size;
+  display: grid;
+  place-items: center;
 }
 
-.row:hover::before,
-.row:focus-visible::before {
-  translate: 0 0;
+/* where the logo is drawn, and its size */
+.logo {
+  width: min(66cqw, 72cqh);
+  aspect-ratio: 1;
 }
 
 .name {
   font-family: var(--font-wide), sans-serif;
   font-weight: 700;
-  font-size: clamp(28px, 3.6vw, 60px);
-  line-height: 1.05;
+  font-size: clamp(20px, 2vw, 34px);
+  line-height: 1.1;
   letter-spacing: -0.03em;
 }
 
 .handle {
+  padding-top: 8px;
+  font-size: clamp(13px, 1.05vw, 17px);
   opacity: 0.55;
-  text-transform: uppercase;
+  transition: opacity 0.3s ease;
 }
 
-.arrow {
-  font-size: clamp(20px, 2vw, 32px);
-  transition: rotate 0.5s var(--ease);
-}
-
-.row:hover .arrow {
-  rotate: 45deg;
+.link:hover .handle,
+.link:focus-visible .handle {
+  opacity: 1;
 }
 
 .foot {
   display: flex;
   justify-content: space-between;
-  margin-top: clamp(64px, 12vh, 140px);
+  gap: 6px 24px;
   text-transform: uppercase;
   opacity: 0.55;
 }
 
+/* on a phone: two by two */
 @media (max-width: 760px) {
-  .handle {
-    display: none;
+  .list {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .slot {
+    min-height: 170px;
   }
 
   .foot {
-    flex-direction: column;
-    gap: 6px;
+    flex-wrap: wrap;
   }
 }
