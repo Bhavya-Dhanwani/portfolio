@@ -11,11 +11,10 @@ import {
   siRabbitmq, siReact, siRedis, siTailwindcss, siThreedotjs, siTypescript,
 } from 'simple-icons';
 import { CONCEPT_ICONS } from '../../conceptIcons';
-import { SKILLS } from '../../content';
+import type { Skill } from '../../content';
+import type { Icon } from '../../icons';
 import { jumpTo } from './SmoothScroll';
 import styles from '../css/Skills.module.css';
-
-type Icon = { path: string; hex: string };
 
 /** Real brand marks (Simple Icons, CC0). Ideas with no brand mark get a Tabler outline icon. */
 const LOGOS: Record<string, Icon> = {
@@ -31,7 +30,6 @@ const LOGOS: Record<string, Icon> = {
 // green of its compute and storage service icons)
 const AWS_BG: Record<string, string> = { AWS: '#232f3e', EC2: '#ed7100', EKS: '#ed7100', Lambda: '#ed7100', S3: '#7aa116' };
 
-const NAMES = SKILLS.flatMap((g) => g.items);
 const FIGURE = '/me/me.glb?v=21'; // bump when the model changes so browsers drop the cached one
 
 const CARD_W = 300;
@@ -80,8 +78,7 @@ const MULTI: Record<string, Mark> = {
 };
 
 /** The card's solid colour: the brand's own, near black for black brands. */
-function cardBg(name: string) {
-  const brand = LOGOS[name];
+function cardBg(name: string, brand?: Icon) {
   let bg = brand ? `#${brand.hex}` : (AWS_BG[name] ?? '#151515');
   if (name === 'Python') bg = '#1e415e';
   if (MULTI[name]?.bg) return MULTI[name].bg!;
@@ -107,13 +104,12 @@ function lines(x: CanvasRenderingContext2D, name: string, max: number) {
  * the same square in the middle, its name in the same type under it. Python and JWT keep their
  * real colours.
  */
-function logo(name: string, font: string) {
+function logo(name: string, font: string, brand?: Icon) {
   const c = document.createElement('canvas');
   c.width = CARD_W;
   c.height = CARD_H;
   const x = c.getContext('2d')!;
-  const brand = LOGOS[name];
-  const bg = cardBg(name);
+  const bg = cardBg(name, brand);
   const fg = light(bg) ? '#111111' : '#ffffff';
   x.fillStyle = bg;
   x.beginPath();
@@ -126,7 +122,7 @@ function logo(name: string, font: string) {
   x.save();
   x.translate(ix, iy);
   if (name === 'Python') {
-    x.drawImage(python(brand.path, ICON), 0, 0);
+    x.drawImage(python(brand!.path, ICON), 0, 0);
   } else if (multi) {
     x.scale(ICON / multi.grid, ICON / multi.grid);
     x.translate(-(multi.at ?? 0), -(multi.at ?? 0));
@@ -149,7 +145,7 @@ function logo(name: string, font: string) {
     x.strokeStyle = name === 'AWS' ? '#ff9900' : fg;
     x.lineWidth = 1.6;
     x.lineCap = x.lineJoin = 'round';
-    (CONCEPT_ICONS[name] ?? []).forEach((d) => x.stroke(new Path2D(d)));
+    (CONCEPT_ICONS[name] ?? ['M7 8l-4 4l4 4', 'M17 8l4 4l-4 4', 'M14 4l-4 16']).forEach((d) => x.stroke(new Path2D(d)));
   }
   x.restore();
 
@@ -370,7 +366,7 @@ void main(){
  * the right, each once. Scrolling moves them, dragging me turns me, hovering a card lifts it.
  * Paused while off screen.
  */
-export default function SkillsScene({ group = 'All' }: { group?: string }) {
+export default function SkillsScene({ group, skills, icons }: { group: string; skills: Skill[]; icons: Record<string, Icon> }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const want = useRef(group);
@@ -523,10 +519,11 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     type Card = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
     const font = getComputedStyle(document.body).getPropertyValue('--font-body') || 'sans-serif';
     let dead = false;
+    const brandOf = (name: string) => LOGOS[name] ?? icons[name];
     const art = new Map<string, THREE.Texture>();
     const artFor = (name: string) => {
       let tx = art.get(name);
-      if (!tx) art.set(name, (tx = logo(name, font)));
+      if (!tx) art.set(name, (tx = logo(name, font, brandOf(name))));
       return tx;
     };
     const cards: Card[] = Array.from({ length: SLOTS }, (_, s) => {
@@ -574,7 +571,7 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
     const choose = (g: string) => {
       if (g === shownGroup) return;
       shownGroup = g;
-      pending = g === 'All' ? NAMES : (SKILLS.find((s) => s.group === g)?.items ?? NAMES);
+      pending = skills.find((s) => s.group === g)?.items ?? skills.flatMap((s) => s.items);
       if (!names.length) {
         deal(pending);
         pending = null;
@@ -838,7 +835,7 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
         if (v !== u.v) {
           u.v = v;
           u.name = names[v];
-          c.material.uniforms.uTint.value.set(cardBg(u.name)).convertSRGBToLinear();
+          c.material.uniforms.uTint.value.set(cardBg(u.name, brandOf(u.name))).convertSRGBToLinear();
           c.material.uniforms.map.value = artFor(u.name);
         }
         const side = mod(v, 2) ? 1 : -1;
@@ -955,7 +952,7 @@ export default function SkillsScene({ group = 'All' }: { group?: string }) {
       renderer.resetState(); // the next run gets the same canvas
       renderer.dispose();
     };
-  }), []);
+  }), [skills, icons]);
 
   return (
     <div ref={host} className={styles.scene}>

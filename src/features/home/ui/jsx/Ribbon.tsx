@@ -19,25 +19,28 @@ export default function Ribbon({ text, className }: { text: string; className?: 
 
   useEffect(() => {
     const svg = box.current!;
-    const ro = new ResizeObserver(() => setW((300 * svg.clientWidth) / Math.max(1, svg.clientHeight)));
+    const ro = new ResizeObserver(() => svg.clientHeight && setW((300 * svg.clientWidth) / svg.clientHeight));
     ro.observe(svg);
     return () => ro.disconnect();
   }, []);
 
   // measured again when the width changes and once the font is in, so the wrap never shows
   useEffect(() => {
+    const svg = box.current!;
     const el = words.current!;
     let off = false;
     const measure = () => {
-      if (off) return;
+      if (off || !svg.clientHeight) return; // the page is kept hidden behind another: no words to measure
       // the first line, not a share of them all: the browser drops the very last space
       one.current = el.getSubStringLength(0, line.length) || 1;
-      setFill(Math.ceil(box.current!.querySelector('path')!.getTotalLength() / one.current) + 1);
+      setFill(Math.ceil(svg.querySelector('path')!.getTotalLength() / one.current) + 1);
     };
-    measure();
+    const ro = new ResizeObserver(measure); // at once, and when it is back on screen
+    ro.observe(svg);
     document.fonts.ready.then(measure);
     return () => {
       off = true;
+      ro.disconnect();
     };
   }, [w, line]);
 

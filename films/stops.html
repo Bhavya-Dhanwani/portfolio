@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="assets/kit.css" />
+<style>
+  /* five loops of 4 seconds, one for each stop of the Experience line; render.sh cuts them apart */
+  #root { font-family: 'Archivo Black', sans-serif; --k: #111; --l: #d4ff3f; --v: #6a4cff; --r: #ff4b2b; color: #111; letter-spacing: -0.04em; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0; }
+  svg { display: block; width: 100%; overflow: visible; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="960" data-height="720" data-motion-blur="on">
+  <div id="s0" class="scene clip" data-start="0" data-duration="4" data-track-index="0"><div class="in" style="background:var(--l)"></div></div>
+  <div id="s1" class="scene clip" data-start="4" data-duration="4" data-track-index="0"><div class="in" style="background:#111"></div></div>
+  <div id="s2" class="scene clip" data-start="8" data-duration="4" data-track-index="0"><div class="in" style="background:var(--r)"></div></div>
+  <div id="s3" class="scene clip" data-start="12" data-duration="4" data-track-index="0"><div class="in" style="background:#111"></div></div>
+  <div id="s4" class="scene clip" data-start="16" data-duration="4" data-track-index="0"><div class="in" style="background:var(--v)"></div></div>
+</div>
+<script src="assets/kit.js"></script>
+<script>
+  // 0: a calculator does its first sum, then its keys fly up into a ring and say hello
+  const disp = at(I(0), { y: 16, w: 112, h: 20, cls: 'mono', css: 'background:#111;border-radius:calc(var(--u)*5)' });
+  const say = (t, until, from = t) => {
+    const s = at(disp, { x: 56, y: 10, cls: 'mono', css: 'color:#d4ff3f;font-size:calc(var(--u)*11);white-space:nowrap', html: '' });
+    show(s, from); if (until) tl.set(s, { opacity: 0 }, until); return s;
+  };
+  type(say(0.15, 1.35), '12 x 12', 0.15, 0.95);
+  say(1.35, 2.05).textContent = '= 144';
+  type(say(2.35), 'Hello, Bhavya', 2.35, 0.7);
+  const keys = [...'789/456x123-C0=+'], press = { 1: 0.2, 2: 0.36, x: 0.56, '=': 1.25 };
+  const ring = at(I(0), { y: 63, w: 1, h: 1 });
+  keys.forEach((ch, i) => {
+    const c = i % 4, r = (i / 4) | 0, a = (i / 16) * Math.PI * 2;
+    const k = at(ring, { x: 0, y: 0, w: 25, h: 14, cls: 'c', css: `background:${'/x-+='.includes(ch) ? '#111' : '#fff'};color:${'/x-+='.includes(ch) ? '#d4ff3f' : '#111'};border-radius:calc(var(--u)*7);font-size:calc(var(--u)*8)`, html: `<span>${ch}</span>` });
+    gsap.set(k, { x: (c - 1.5) * 29 * u, y: (r - 1.5) * 17.5 * u });
+    const tap = (t) => tl.to(k, { scale: 0.82, duration: 0.07, ease: 'power2.out' }, t).to(k, { scale: 1, duration: 0.3, ease: 'back.out(3)' }, t + 0.07);
+    if (press[ch]) tap(press[ch]);
+    if (ch === '1') tap(0.8); if (ch === '2') tap(0.96);
+    const t = 1.75 + i * 0.015;
+    tl.to(k, { x: Math.cos(a) * 29 * u, y: Math.sin(a) * 29 * u, rotation: (a * 180) / Math.PI + 90, width: 9 * u, height: 3.4 * u, backgroundColor: '#111', duration: 0.7, ease: 'back.inOut(1.2)' }, t);
+    tl.to(k.firstChild, { opacity: 0, duration: 0.2 }, t);
+  });
+  tl.to(ring, { rotation: 130, duration: 2.1, ease: 'power1.inOut' }, 1.9);
+  const core = at(I(0), { y: 63, w: 34, h: 34, css: 'background:#111;border-radius:50%' });
+  tl.fromTo(core, { scale: 0 }, { scale: 1, duration: 0.5, ease: 'back.out(2)' }, 2.2);
+  each(7, (i) => tl.to(core, { scale: i % 2 ? 1 : 1.22, duration: 0.18, ease: 'sine.inOut' }, 2.7 + i * 0.18));
+
+  // 1: the same page three times over: bare, dressed, then alive
+  const page = at(I(1), { y: 43, w: 112, h: 68, css: 'background:#fff;border-radius:calc(var(--u)*4);overflow:hidden' });
+  const look = (on) => {
+    const b = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${on ? r : 0}" fill="${on ? c : 'none'}" stroke="${on ? 'none' : '#111'}" stroke-width=".7" stroke-dasharray="${on ? 'none' : '2 1.4'}"/>`;
+    return `<svg viewBox="0 0 112 68"><rect width="112" height="68" fill="${on ? '#d4ff3f' : '#fff'}"/>${b(7, 6, 14, 5, '#111', 3)}${b(76, 6, 8, 5, '#1113', 3)}${b(86, 6, 8, 5, '#1113', 3)}${b(96, 6, 9, 5, '#111', 3)}${b(7, 19, 52, 9, '#111', 1.5)}${b(7, 31, 40, 9, '#111', 1.5)}${b(66, 18, 39, 43, '#6a4cff', 4)}</svg>`;
+  };
+  at(page, { x: 56, y: 34, w: 112, h: 68, html: look(false) });
+  const css = at(page, { x: 56, y: 34, w: 112, h: 68, html: look(true) });
+  tl.fromTo(css, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.8, ease: 'power3.inOut' }, 5.05);
+  const line = at(page, { x: 0, y: 34, w: 1.4, h: 72, css: 'background:#ff4b2b' });
+  tl.fromTo(line, { x: -3 * u }, { x: 115 * u, duration: 0.8, ease: 'power3.inOut' }, 5.05);
+  const btn = at(page, { x: 23, y: 53, w: 32, h: 12, cls: 'c', css: 'background:#111;color:#fff;border-radius:99px;font-size:calc(var(--u)*5)', html: 'Click' });
+  tl.fromTo(btn, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, 5.75);
+  const ball = at(page, { x: 85.5, y: 39, w: 22, h: 22, css: 'background:#fff;border-radius:50%' });
+  tl.fromTo(ball, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, 5.85);
+  const hand = at(I(1), { x: '50%', y: '50%', w: 10, html: '<svg viewBox="0 0 24 24"><path d="M3 2l18 9-8 2.500-3.500 8z" fill="#ff4b2b" stroke="#111" stroke-width="1.600" stroke-linejoin="round"/></svg>' });
+  tl.fromTo(hand, { x: 50 * u, y: 75 * u }, { x: -28 * u, y: 15 * u, duration: 0.6 }, 6);
+  tl.to([btn, hand], { scale: 0.85, duration: 0.08 }, 6.6).to([btn, hand], { scale: 1, duration: 0.3, ease: 'back.out(3)' }, 6.68);
+  each(3, (i) => tl.to(ball, { y: -14 * u, scaleY: 1.1, scaleX: 0.92, duration: 0.2, ease: 'power2.out' }, 6.7 + i * 0.42).to(ball, { y: 7 * u, scaleY: 0.8, scaleX: 1.2, duration: 0.2, ease: 'power2.in' }, 6.9 + i * 0.42));
+  [['HTML', 0, 5.1], ['+ CSS', 5.1, 6.1], ['+ JS', 6.1, 0]].forEach(([w, t, off]) => {
+    const e = at(I(1), { y: 88, css: 'font-size:calc(var(--u)*17);line-height:1;color:#d4ff3f;white-space:nowrap', html: letters(w) });
+    if (t) show(e, t + 0.02);
+    if (t) tl.fromTo(L(e), { y: 12 * u, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.03, duration: 0.35, ease: 'back.out(2)' }, t);
+    if (off) tl.to(L(e), { y: -12 * u, opacity: 0, stagger: 0.02, duration: 0.18, ease: 'power2.in' }, off - 0.2);
+  });
+
+  // 2: two braces with horns, and something awake between them
+  const horn = (x, f) => `<path d="M${x} 13c${f * -1} -6 ${f * 2} -10 ${f * 7} -12c${f * -1} 5 ${f * 1} 9 ${f * 3} 12z" fill="#111"/>`;
+  const brace = 'M30 12C20 12 21 20 21 30C21 41 20 44 10 47C20 50 21 53 21 64C21 74 20 82 30 82';
+  [-1, 1].forEach((side) => {
+    const b = at(I(2), { x: side < 0 ? 26 : 107, y: 43, w: 34, html: `<svg viewBox="0 0 40 94" style="transform:scaleX(${-side})"><path d="${brace}" fill="none" stroke="#111" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>${horn(23, -1)}</svg>` });
+    each(8, (i) => tl.to(b, { x: side * (i % 2 ? 0 : 5) * u, rotation: side * (i % 2 ? 0 : 5), duration: 0.25, ease: i % 2 ? 'power2.in' : 'power2.out' }, 0 + 8 + i * 0.5));
+  });
+  const eyes = [-1, 1].map((side) => {
+    const e = at(I(2), { x: 66.67 + side * 12.5, y: 41, w: 21, h: 27, css: 'background:#fff;border-radius:50%;overflow:hidden' });
+    const p = at(e, { x: 10.5, y: 13.5, w: 11, h: 14, css: 'background:#111;border-radius:50%' });
+    [[-4, 0, 8.2], [4, 2, 8.8], [4, -4, 9.4], [-4, 4, 10.2], [0, 0, 10.9]].forEach(([x, y, t]) => tl.to(p, { x: x * u, y: y * u, duration: 0.25 }, t));
+    [8.65, 10.05].forEach((t) => tl.to(e, { scaleY: 0.06, duration: 0.08, ease: 'power2.in' }, t).to(e, { scaleY: 1, duration: 0.16 }, t + 0.1));
+    return e;
+  });
+  tl.to(eyes[1], { scaleY: 0.08, duration: 0.1 }, 11.2).to(eyes[1], { scaleY: 1, duration: 0.2 }, 11.6);
+  const grin = at(I(2), { y: 64, w: 26, html: '<svg viewBox="0 0 26 11"><path d="M0 0h26c0 7-6 11-13 11S0 7 0 0z" fill="#111"/><path d="M4 0l3 4.500L10 0zM16 0l3 4.500L22 0z" fill="#fff"/></svg>' });
+  each(8, (i) => tl.to(grin, { scaleY: i % 2 ? 1 : 1.35, duration: 0.25, ease: 'sine.inOut' }, 8 + i * 0.5));
+  const nameD = at(I(2), { y: 90, css: 'font-size:calc(var(--u)*13.500);line-height:1;white-space:nowrap', html: letters('codedemons') });
+  each(2, (k) => tl.to(L(nameD), { keyframes: [{ y: -6 * u }, { y: 0 }], stagger: 0.05, duration: 0.5, ease: 'sine.inOut' }, 8.3 + k * 1.7));
+
+  // 3: twenty five went in, five of them light up, and the cup lands
+  const cup = (c) => `<svg viewBox="0 0 48 48"><path d="M13 5h22v3h8v6c0 6-4 10-10 11-2 4-4 5-6 6v5h7v7H14v-7h7v-5c-2-1-4-2-6-6C9 24 5 20 5 14V8h8zM9 12v2c0 3 1 5 4 6v-8zm30 0h-4v8c3-1 4-3 4-6z" fill="${c}" fill-rule="evenodd"/></svg>`;
+  const wins = [3, 7, 11, 18, 22];
+  each(25, (i) => {
+    const t = at(I(3), { x: 66.67 + ((i % 5) - 2) * 25, y: 50 + (((i / 5) | 0) - 2) * 19, w: 23, h: 17, cls: 'c', css: 'background:#262626;border-radius:calc(var(--u)*3)', html: `<div style="width:calc(var(--u)*11);opacity:0">${cup('#111')}</div>` });
+    const n = wins.indexOf(i);
+    if (n >= 0) {
+      const at0 = 12.3 + n * 0.26;
+      tl.to(t, { backgroundColor: '#d4ff3f', duration: 0.1 }, at0).fromTo(t, { rotationY: 0 }, { rotationY: 360, duration: 0.5 }, at0).to(t.firstChild, { opacity: 1, duration: 0.1 }, at0 + 0.1);
+    }
+    tl.to(t, { x: (2 - (i % 5)) * 25 * u, y: (2 - ((i / 5) | 0)) * 19 * u, scale: 0, duration: 0.4, ease: 'power3.in' }, 13.85 + rnd(0.1));
+  });
+  const burst = at(I(3), { w: 10, h: 10, css: 'background:#d4ff3f;border-radius:50%' });
+  tl.fromTo(burst, { scale: 0 }, { scale: 18, duration: 0.5, ease: 'power3.out' }, 14.25);
+  const big5 = at(I(3), { x: 41, y: 51, css: 'font-size:calc(var(--u)*58);line-height:.8', html: '5x' });
+  show(big5, 14.35); tl.fromTo(big5, { scale: 2.4, rotation: -12 }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(1.6)' }, 14.35);
+  const won = at(I(3), { x: 104, y: 50, w: 42, html: cup('#111') });
+  show(won, 14.5); tl.fromTo(won, { y: -90 * u, rotation: 25 }, { y: 0, rotation: 0, duration: 0.7, ease: 'bounce.out' }, 14.5);
+  each(34, (i) => {
+    const c = at(I(3), { x: 66.67, y: 45, w: 3 + rnd(2), h: 2 + rnd(3), css: `background:${['#111', '#6a4cff', '#ff4b2b', '#fff'][i % 4]}` });
+    show(c, 14.6);
+    const a = rnd(Math.PI * 2), r = rnd(40, 90);
+    tl.to(c, { x: Math.cos(a) * r * u, duration: 1.4, ease: 'power3.out' }, 14.6).to(c, { y: Math.sin(a) * r * 0.7 * u - 10 * u, duration: 0.6, ease: 'power2.out' }, 14.6).to(c, { y: 70 * u, rotation: rnd(-500, 500), duration: 0.8, ease: 'power1.in' }, 15.2);
+  });
+
+  // 4: a drawing on the board, one box circled, and a question turns into an answer
+  const board = at(I(4), { y: 41, w: 120, h: 68, css: 'background:#fff;border-radius:calc(var(--u)*4)' });
+  const box = (x, y, w, name, t, c = '#111') => {
+    const b = at(board, { x, y, w, h: 13, cls: 'c', css: `background:${c};color:#fff;border-radius:calc(var(--u)*2.500);font-size:calc(var(--u)*4.800)`, html: name });
+    tl.fromTo(b, { scale: 0 }, { scale: 1, duration: 0.35, ease: 'back.out(1.8)' }, t);
+    return b;
+  };
+  const wires = at(board, { x: 60, y: 34, w: 120, h: 68, html: '<svg viewBox="0 0 120 68" fill="none" stroke="#111" stroke-width="1.300"><path pathLength="1" d="M30 34H46"/><path pathLength="1" d="M74 34C82 34 80 14 88 14"/><path pathLength="1" d="M74 34H88"/><path pathLength="1" d="M74 34C82 34 80 54 88 54"/><path pathLength="1" d="M41 36C40 18 78 18 80 33S44 54 41 36" stroke="#ff4b2b" stroke-width="2.200" stroke-linecap="round"/></svg>' });
+  wires.querySelectorAll('path').forEach((p, i) => (show(p, i < 4 ? 16.36 + i * 0.12 : 17.51), draw(p, i < 4 ? 16.35 + i * 0.12 : 17.5, i < 4 ? 0.35 : 0.6)));
+  box(18, 34, 24, 'You', 16.05); box(60, 34, 28, 'Balancer', 16.2, '#6a4cff');
+  [14, 34, 54].forEach((y, i) => box(101, y, 26, 'Server', 16.4 + i * 0.1));
+  each(9, (i) => {
+    const to = [14, 34, 54][i % 3], d = at(board, { x: 30, y: 34, w: 3.6, h: 3.6, css: 'background:#ff4b2b;border-radius:50%' }), t = 17.1 + i * 0.28;
+    show(d, t);
+    tl.to(d, { x: 16 * u, duration: 0.16, ease: 'none' }, t).to(d, { x: 58 * u, y: (to - 34) * u, duration: 0.34, ease: 'sine.inOut' }, t + 0.2).to(d, { scale: 0, duration: 0.1 }, t + 0.54);
+  });
+  const pen = at(I(4), { x: 66.67, y: 41, w: 34, html: '<svg viewBox="0 0 80 40"><path d="M3 2l18 9-8 2.500-3.500 8z" fill="#ff4b2b" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/><rect x="18" y="19" width="50" height="17" rx="8.500" fill="#ff4b2b"/><text x="43" y="31" font-size="10.500" fill="#fff" text-anchor="middle" letter-spacing="0">Mentor</text></svg>' });
+  gsap.set(pen, { xPercent: -3, yPercent: -5 });
+  tl.fromTo(pen, { x: 70 * u, y: 50 * u }, { x: -19 * u, y: 2 * u, duration: 0.6, ease: 'power3.inOut' }, 16.9);
+  tl.to(pen, { keyframes: [{ x: 0, y: -14 * u }, { x: 20 * u, y: -1 * u }, { x: 0, y: 14 * u }, { x: -19 * u, y: 2 * u }], duration: 0.6, ease: 'none' }, 17.5).to(pen, { x: 10 * u, y: 24 * u, duration: 0.5 }, 18.2);
+  [[20, 0], [66.67, 1], [113, 2]].forEach(([x, i]) => {
+    const s = at(I(4), { x, y: 87.5, w: 21, h: 21, cls: 'c', css: 'background:#111;color:#fff;border-radius:50%;font-size:calc(var(--u)*13)', html: '<span>?</span>' });
+    tl.fromTo(s, { rotation: -7 }, { rotation: 7, duration: 0.35, ease: 'sine.inOut', yoyo: true, repeat: 5 }, 16 + i * 0.07);
+    const t = 18.25 + i * 0.16;
+    tl.to(s, { y: -9 * u, rotation: 0, scaleX: 0, duration: 0.15, ease: 'power2.in' }, t).set(s, { backgroundColor: '#d4ff3f', color: '#111' }, t + 0.15).to(s, { y: 0, scaleX: 1, duration: 0.5, ease: 'bounce.out' }, t + 0.16);
+    const ok = at(s, { cls: 'c', w: 21, h: 21, css: 'background:#d4ff3f;color:#111;border-radius:50%', html: '<span>!</span>' });
+    ok.style.left = ok.style.top = '50%'; show(ok, t + 0.15);
+  });
+  done();
+</script>
+</body>
+</html>

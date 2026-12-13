@@ -1,24 +1,22 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { ABOUT, SITE, ageOn } from '../../content';
+import { ageOn, nameOf, type Words } from '../../content';
 import AboutPlay from './AboutPlay';
 import Stretch from './Stretch';
 import styles from '../css/About.module.css';
 
 const noop = () => () => {};
-const todayAge = () => String(ageOn(new Date()));
 
 /**
  * Who I am, as one poster: me walking in down the middle, the headline split either side of me
  * (first half top left, second half bottom right) and a line of story in each empty corner.
  */
-export default function About() {
+export default function About({ words }: { words: Words }) {
   // worked out in the visitor's browser, so it turns over on my birthday without a rebuild
   // (the server leaves it blank; the loader covers the page until it is filled in)
-  const age = useSyncExternalStore(noop, todayAge, () => '');
-  const [left, right] = ABOUT.line;
-  const [born, dreams] = ABOUT.body;
+  const age = useSyncExternalStore(noop, () => String(ageOn(words.birthday, new Date())), () => '');
+  const { left, right, born, dreams } = words;
   return (
     <section id="about" className={styles.about} aria-label="About">
       <AboutPlay />
@@ -32,10 +30,10 @@ export default function About() {
       </h2>
       <div className={styles.me}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img draggable={false} src={ABOUT.image} width={460} height={1366} alt={`${SITE.name}, walking in with a coffee`} loading="lazy" />
+        <img draggable={false} src={words.photo} width={460} height={1366} alt={nameOf(words)} loading="lazy" />
         {/* the same picture in ink, seen only through the spotlight (AboutPlay) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img data-ink draggable={false} className={styles.ink} src={ABOUT.ink} width={460} height={1366} alt="" loading="lazy" />
+        {words.ink && <img data-ink draggable={false} className={styles.ink} src={words.ink} width={460} height={1366} alt="" loading="lazy" />}
       </div>
       <p className={styles.born}>{born.replace('{age}', age)}</p>
       <p className={styles.dreams}>{dreams}</p>

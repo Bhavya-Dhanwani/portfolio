@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
+import type { Icon } from '../../icons';
 import { siGithub, siInstagram, siX } from 'simple-icons';
 
 /** The real marks on a 24px grid. LinkedIn's is written out: simple-icons no longer ships it. */
@@ -13,6 +14,8 @@ const MARKS: Record<string, { path: string; color: string }> = {
   X: { path: siX.path, color: '#0b0b0b' },
   Instagram: { path: siInstagram.path, color: '#ffffff' }, // tinted by its own gradient below
 };
+/** For a place with no mark of its own: a ring. */
+const RING = { path: 'M12 0a12 12 0 1 0 0 24a12 12 0 1 0 0-24zM12 6a6 6 0 1 1 0 12a6 6 0 1 1 0-12z', color: '#111111' };
 
 /** A mark as a thick, rounded solid, one unit tall, centred, facing the camera. */
 function solid(path: string) {
@@ -71,7 +74,7 @@ function step(s: { at: number; v: number }, to: number, pull: number, drag: numb
  * They all watch the cursor, wherever it is. The one it is on comes forward with a bounce while
  * the others step back. Returns the clean-up.
  */
-export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement[]) {
+export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement[], icons: Record<string, Icon>) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.NeutralToneMapping; // keeps the brand colours true
@@ -91,7 +94,8 @@ export function socialsScene(canvas: HTMLCanvasElement, links: HTMLAnchorElement
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const marks = links.map((link, i) => {
-    const { path, color } = MARKS[link.dataset.mark!];
+    const name = link.dataset.mark!;
+    const { path, color } = MARKS[name] ?? (icons[name] ? { path: icons[name].path, color: `#${icons[name].hex}` } : RING);
     const mesh = new THREE.Mesh(
       solid(path),
       new THREE.MeshPhysicalMaterial({

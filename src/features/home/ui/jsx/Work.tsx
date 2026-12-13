@@ -27,7 +27,7 @@ function topOfProject(track: HTMLElement, i: number, n: number) {
  * the front. Under the ring, the one in front: number and name on the left; what it is, what it is
  * built with and where to see it on the right. Clicking it opens its own page (ProjectPage.tsx).
  */
-export default function Work({ projects }: { projects: Project[] }) {
+export default function Work({ title, projects }: { title: string; projects: Project[] }) {
   const N = projects.length;
   const router = useRouter();
   const track = useRef<HTMLDivElement>(null);
@@ -123,7 +123,7 @@ export default function Work({ projects }: { projects: Project[] }) {
 
           <p className={styles.label}>
             <span className={styles.dot} aria-hidden="true" />
-            Selected work
+            {title}
           </p>
           <p className={styles.count}>
             <span className={styles.reel} style={{ '--at': at } as CSSProperties}>

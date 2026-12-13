@@ -95,6 +95,41 @@
   opacity: 1;
 }
 
+/* trails the mouse over a stop (Follow.tsx) */
+.follow {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: clamp(220px, 23vw, 380px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #111;
+  pointer-events: none;
+  scale: 0;
+  transition: scale 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.follow[data-on] {
+  scale: 1;
+}
+
+.follow > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  translate: 0 100%;
+  transition: translate 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.follow > [data-on] {
+  z-index: 1; /* slides up over the last one */
+  translate: 0 0;
+}
+
 .when {
   margin: 0 0 10px;
   font-size: 18px;
@@ -154,7 +189,7 @@
   width: var(--w);
   container-type: inline-size;
   position: relative;
-  overflow: hidden;
+  overflow: clip; /* not hidden: that could still be scrolled, and the player would shift */
   aspect-ratio: 9 / 16;
   border-radius: 22px;
   background: #111;
@@ -170,6 +205,23 @@
   translate: -50% 0;
 }
 
+/* a reel of our own: all of the card plays and stops it */
+.press {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.press:focus-visible {
+  outline: 3px solid #d4ff3f;
+  outline-offset: -6px;
+}
+
 /* Over the player but out of the way of clicks: the title like a poster, and a play button. */
 .cover {
   --back: #111;
@@ -179,7 +231,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 8cqw;
+  padding: 8cqw 8cqw calc(12cqw + 24px + max(16px, 6.5cqw)); /* clear of the button */
   background: var(--back);
   color: var(--front);
   pointer-events: none;
@@ -191,13 +243,17 @@
   --front: #111;
 }
 
+.own,
 .cover video {
   position: absolute;
-  z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.cover video {
+  z-index: -1;
 }
 
 /* over a video the words need a shade behind them */
@@ -242,7 +298,36 @@
   translate: 0 -101%;
 }
 
+/* opens the reel on Instagram; out of the way while it plays */
+.view {
+  position: absolute;
+  right: 8cqw;
+  bottom: 8cqw;
+  left: 8cqw;
+  padding: 12px 8px;
+  border-radius: 99px;
+  background: #fff;
+  color: #111;
+  font-size: max(13px, 5.4cqw);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    opacity 0.3s ease,
+    background 0.2s ease;
+}
+
+.cover[data-state='gone'] ~ .view:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 @media (hover: hover) {
+  .view:hover {
+    background: #d4ff3f;
+  }
+
   .screen:hover .cover[data-state='rest']:not([data-video]) {
     translate: 0 -101%;
   }

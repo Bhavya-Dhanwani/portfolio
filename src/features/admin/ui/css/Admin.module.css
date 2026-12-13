@@ -200,22 +200,90 @@
   gap: 8px;
 }
 
-.social {
-  display: grid;
-  grid-template-columns: 130px 1fr 2fr;
-  align-items: end;
-  gap: 14px;
+/* the sections, one press away */
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-top: 16px;
 }
 
-.social h3 {
-  padding-bottom: 12px;
+.jump a {
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.admin [id] {
+  scroll-margin-top: 90px; /* clear of the bar */
+}
+
+.admin h2 + p {
+  margin: -8px 0 16px;
+  color: #666;
+}
+
+.texts {
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+  margin-bottom: 16px;
+}
+
+.texts h3 {
+  grid-column: 1 / -1;
+}
+
+.texts label,
+.row label {
+  align-content: start;
+}
+
+.me {
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+}
+
+.me li,
+.files {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.me .picture {
+  grid-template-rows: 2.6em auto auto;
+}
+
+.me .picture img {
+  height: 260px;
+  object-fit: contain;
+  background: #f2f2f2;
+}
+
+.picture video.wide {
+  aspect-ratio: 16 / 9;
+}
+
+.picture .four {
+  aspect-ratio: 4 / 3;
+  object-position: center;
+}
+
+.row {
+  grid-template-columns: 220px 1fr;
+}
+
+.social {
+  grid-template-columns: 1fr 1fr 2fr;
 }
 
 @media (max-width: 760px) {
   .card,
   .reel,
   .fields,
-  .social {
+  .texts,
+  .me,
+  .row {
     grid-template-columns: 1fr;
   }
 
@@ -237,7 +305,7 @@
     display: none;
   }
 
-  .social h3 {
-    padding: 12px 0 0;
+  .me .picture {
+    grid-template-rows: none;
   }
 }

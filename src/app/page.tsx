@@ -1,3 +1,5 @@
+import { SKILLS, SOCIALS, nameOf } from '@/features/home/content';
+import { iconsOf } from '@/features/home/icons';
 import { getContent } from '@/features/home/store';
 import About from '@/features/home/ui/jsx/About';
 import Experience from '@/features/home/ui/jsx/Experience';
@@ -9,19 +11,24 @@ import SmoothScroll from '@/features/home/ui/jsx/SmoothScroll';
 import Socials from '@/features/home/ui/jsx/Socials';
 import Work from '@/features/home/ui/jsx/Work';
 
+/** The ones the scenes draw themselves need no logo sent along. */
+const DRAWN = new Set([...SKILLS.flatMap((g) => g.items), ...SOCIALS.map((s) => s.name)]);
+const newIcons = (names: string[]) => iconsOf(names.filter((n) => !DRAWN.has(n)));
+
 export default async function Home() {
-  const { projects, reels, socials } = await getContent();
+  const { words, projects, skills, experience, reels, socials } = await getContent();
+  const name = nameOf(words);
   return (
     <main>
       <SmoothScroll />
-      <Loader />
-      <HeroFluid />
-      <Work projects={projects} />
-      <Skills />
-      <About />
-      <Experience reels={reels} />
-      <Socials socials={socials} />
-      <Footer />
+      <Loader name={name} />
+      <HeroFluid words={words} />
+      <Work title={words.work} projects={projects} />
+      <Skills title={words.skills} skills={skills} icons={newIcons(skills.flatMap((g) => g.items))} />
+      <About words={words} />
+      <Experience words={words} stops={experience} reels={reels} />
+      <Socials title={words.contact} socials={socials} icons={newIcons(socials.map((s) => s.name))} />
+      <Footer words={words} />
     </main>
   );
 }

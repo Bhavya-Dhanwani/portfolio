@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { io } from 'next/cache';
 import { Suspense } from 'react';
 import { isAdmin } from '@/features/admin/auth';
 import Editor from '@/features/admin/ui/jsx/Editor';
@@ -10,6 +11,7 @@ import { readContent } from '@/features/home/store';
 export const metadata: Metadata = { title: 'Admin', robots: { index: false, follow: false } };
 
 async function Admin() {
+  await io(); // only for a real request: signing in and the database both read the clock
   if (!(await isAdmin())) return <Login />;
   const content = await readContent().catch((e: Error) => e.message);
   return typeof content === 'string' ? <p role="alert">Could not read the database: {content}</p> : <Editor saved={content} />;

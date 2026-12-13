@@ -1,4 +1,4 @@
-import { slugOf, type Content } from '../home/content.ts'; // the ending lets node run the test
+import { WORDS, slugOf, type Content, type Words } from '../home/content.ts'; // the ending lets node run the test
 
 const text = (v: unknown, what: string, max = 200) => {
   const s = typeof v === 'string' ? v.trim() : '';
@@ -28,19 +28,40 @@ const reel = (v: unknown, what: string) => {
   return `https://www.instagram.com/reel/${code}/`;
 };
 
-/**
- * What came from the browser, checked and cut down to the fields we keep. Throws with a message for
- * the admin page. `names` are the socials that have a logo; each must be there.
- */
-export function clean(input: unknown, names: string[]): Content {
-  const { projects, reels, socials } = (input ?? {}) as Record<string, unknown>;
-  if (!Array.isArray(projects) || !Array.isArray(reels) || !Array.isArray(socials)) throw new Error('Nothing to save');
-  if (!projects.length) throw new Error('Keep at least one project');
-  if (projects.length > 30) throw new Error('30 projects at most');
-  if (reels.length > 6) throw new Error('6 reels at most');
+const PICTURES = ['portrait', 'photo', 'ink'];
+
+/** Every line of WORDS, and nothing else. */
+function words(v: unknown): Words {
+  const given = (v ?? {}) as Record<string, unknown>;
+  const out = Object.keys(WORDS).map((id) => {
+    if (id === 'ink' && !given.ink) return [id, ''];
+    return [id, PICTURES.includes(id) ? file(given[id], `Picture "${id}"`) : text(given[id], `Text "${id}"`, 300)];
+  });
+  const all = Object.fromEntries(out) as Words;
+  if (!/^\d{4}-\d\d-\d\d$/.test(all.birthday)) throw new Error('The birthday is not a date');
+  return all;
+}
+
+/** A list of so many to so many, each with a name of its own (the page tells them apart by it). */
+const list = (v: unknown, what: string, min: number, max: number, id: string) => {
+  if (!Array.isArray(v)) throw new Error('Nothing to save');
+  if (v.length < min) throw new Error(`Keep at least one of the ${what}`);
+  if (v.length > max) throw new Error(`${max} ${what} at most`);
+  const ids = v.map((x) => x?.[id]);
+  const twice = ids.find((x, i) => x && ids.indexOf(x) !== i);
+  if (twice) throw new Error(`Two ${what} are called ${twice}`);
+  return v;
+};
+
+/** What came from the browser, checked and cut down to the fields we keep. Throws with a message for the admin page. */
+export function clean(input: unknown): Content {
+  const given = (input ?? {}) as Record<string, unknown>;
+  const projects = list(given.projects, 'projects', 1, 30, 'key');
+  const reels = list(given.reels, 'reels', 0, 6, 'href');
 
   const seen = new Set<string>();
   return {
+    words: words(given.words),
     projects: projects.map((p, i) => {
       const name = text(p?.name, `Name of project ${i + 1}`, 60);
       const slug = slugOf(name);
@@ -68,11 +89,27 @@ export function clean(input: unknown, names: string[]): Content {
         title,
         text: text(r.text, `Line about ${title}`),
         ...(r.preview ? { preview: file(r.preview, `Preview of ${title}`) } : {}),
+        ...(r.video ? { video: file(r.video, `Video of ${title}`) } : {}),
       };
     }),
-    socials: names.map((name) => {
-      const s = socials.find((x) => x?.name === name);
-      return { name, handle: text(s?.handle, `${name} handle`, 60), href: link(s?.href, `${name} link`) };
+    skills: list(given.skills, 'skill groups', 1, 12, 'group').map((g, i) => {
+      const group = text(g?.group, `Name of skill group ${i + 1}`, 40);
+      const items = [...new Set(Array.isArray(g.items) ? g.items : [])].slice(0, 30);
+      if (!items.length) throw new Error(`${group} has no skills in it`);
+      return { group, items: items.map((s) => text(s, `Skills of ${group}`, 40)) };
+    }),
+    experience: list(given.experience, 'stops', 1, 12, 'title').map((s, i) => {
+      const title = text(s?.title, `Title of stop ${i + 1}`, 80);
+      return {
+        when: text(s.when, `When of ${title}`, 40),
+        title,
+        text: text(s.text, `Line about ${title}`),
+        ...(s.media ? { media: file(s.media, `Hover picture of ${title}`) } : {}),
+      };
+    }),
+    socials: list(given.socials, 'links', 1, 8, 'name').map((s, i) => {
+      const name = text(s?.name, `Name of link ${i + 1}`, 30);
+      return { name, handle: text(s.handle, `${name} handle`, 60), href: link(s.href, `${name} link`) };
     }),
   };
 }

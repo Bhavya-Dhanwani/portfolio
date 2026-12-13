@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Logo from '@/shared/ui/jsx/Logo';
-import { SITE } from '../../content';
 import { flying } from './flight';
 import styles from '../css/Loader.module.css';
 
@@ -12,7 +11,7 @@ import styles from '../css/Loader.module.css';
  * picture and script), but never runs faster than 1.4s from 0 to 100. At 100 the digits roll up
  * and the sheet lifts away, uncovering the hero. Scrolling waits until it has gone.
  */
-export default function Loader() {
+export default function Loader({ name }: { name: string }) {
   const [n, setN] = useState(0);
   const [done, setDone] = useState(false);
   const [gone, setGone] = useState(flying); // coming from a project's page: nothing to load, nothing to cover
@@ -74,7 +73,7 @@ export default function Loader() {
     <div className={styles.sheet} data-done={done || undefined} aria-hidden="true">
       <p className={styles.top}>
         <Logo size={22} />
-        <span>{SITE.name}</span>
+        <span>{name}</span>
       </p>
       <p className={styles.note}>Portfolio ©2026</p>
 

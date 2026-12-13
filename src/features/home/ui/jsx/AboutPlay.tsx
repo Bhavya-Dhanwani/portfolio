@@ -10,7 +10,8 @@ export default function AboutPlay() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const about = document.getElementById('about')!;
-    const ink = about.querySelector<HTMLElement>('[data-ink]')!;
+    const ink = about.querySelector<HTMLElement>('[data-ink]');
+    if (!ink) return;
     let cursor: { x: number; y: number } | null = null;
     const spot = { x: 0, y: 0, r: 0, v: 0 }; // the spotlight on me, and how fast it is opening
     let lit = 0; // seconds since the photo came in

@@ -45,7 +45,8 @@ export function crowdScene(canvas: HTMLCanvasElement) {
   let last = 0;
 
   const layout = () => {
-    if (!sheet) return;
+    // the footer is one screen tall and this gets what is left: in a very short window, nothing
+    if (!sheet || canvas.clientHeight < 40 || !canvas.clientWidth) return;
     const dpr = Math.min(devicePixelRatio, 2);
     w = canvas.clientWidth;
     h = canvas.clientHeight;

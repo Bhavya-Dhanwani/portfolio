@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SITE, slugOf } from '@/features/home/content';
+import { nameOf, slugOf } from '@/features/home/content';
 import { getContent } from '@/features/home/store';
 import ProjectPage from '@/features/home/ui/jsx/ProjectPage';
 
@@ -16,19 +16,19 @@ export async function generateStaticParams() {
 
 async function find({ params }: Props) {
   const { slug } = await params;
-  const { projects } = await getContent();
+  const { projects, words } = await getContent();
   const i = projects.findIndex((p) => slugOf(p.name) === slug);
   if (i < 0) notFound();
-  return { projects, i };
+  return { projects, i, owner: nameOf(words) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { projects, i } = await find(props);
-  return { title: `${projects[i].name} | ${SITE.name}`, description: projects[i].what };
+  const { projects, i, owner } = await find(props);
+  return { title: `${projects[i].name} | ${owner}`, description: projects[i].what };
 }
 
 export default async function Page(props: Props) {
-  const { projects, i } = await find(props);
+  const { projects, i, owner } = await find(props);
   // the key makes the next project a new page, not an edit of this one, so everything plays again
-  return <ProjectPage key={i} projects={projects} i={i} />;
+  return <ProjectPage key={i} projects={projects} i={i} owner={owner} />;
 }

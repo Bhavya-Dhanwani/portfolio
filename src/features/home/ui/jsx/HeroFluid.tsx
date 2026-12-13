@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Logo from '@/shared/ui/jsx/Logo';
-import { PORTRAIT, SITE, TAGLINE } from '../../content';
+import { nameOf, type Words } from '../../content';
 import HeroPlay from './HeroPlay';
 import Ribbon from './Ribbon';
 import Roll from './Roll';
@@ -19,15 +19,15 @@ const LINKS = [
  * letters, which stretch towards it. On hover the links' letters roll, the badge whirls and fills, a
  * line draws under the corner note.
  */
-export default function HeroFluid() {
+export default function HeroFluid({ words }: { words: Words }) {
   return (
     <section id="top" className={styles.hero}>
       <HeroPlay />
       <header className={styles.top}>
         <a href="#top" className={styles.brand} aria-label="Back to top">
           <Logo size={26} className={styles.mark} />
-          <span className={styles.who}>{SITE.name}</span>
-          <em className={styles.role}>Developer &amp; Designer</em>
+          <span className={styles.who}>{nameOf(words)}</span>
+          <em className={styles.role}>{words.role}</em>
         </a>
         <nav aria-label="Main" className={styles.nav}>
           <ul className={styles.links}>
@@ -50,19 +50,19 @@ export default function HeroFluid() {
         </nav>
       </header>
 
-      <h1 className={styles.line}>{TAGLINE}.</h1>
+      <h1 className={styles.line}>{words.tagline}.</h1>
 
-      <Ribbon className={styles.ribbon} text="Interfaces • 3D • Systems design engineer • AI Architect" />
+      <Ribbon className={styles.ribbon} text={words.ribbon} />
 
       <div className={styles.photo}>
-        <Image draggable={false} src={PORTRAIT} alt="Bhavya, blindfolded, looking up" fill sizes="(max-width: 760px) 100vw, 60vw" priority />
+        <Image draggable={false} src={words.portrait} unoptimized={!words.portrait.startsWith('/')} alt={nameOf(words)} fill sizes="(max-width: 760px) 100vw, 60vw" priority />
       </div>
 
       <p className={styles.first}>
-        <Stretch text={SITE.first} up />
+        <Stretch text={words.first} up />
       </p>
       <p className={styles.last}>
-        <Stretch text={SITE.last} after={SITE.first.length} />
+        <Stretch text={words.last} after={words.first.length} />
       </p>
 
       <svg className={styles.badge} viewBox="0 0 100 100" aria-hidden="true">
@@ -70,7 +70,7 @@ export default function HeroFluid() {
           <g className={styles.ring}>
             <path id="badge-ring" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0" fill="none" />
             <text>
-              <textPath href="#badge-ring">Designer • System design engineer • AI Architect •</textPath>
+              <textPath href="#badge-ring">{words.badge} •</textPath>
             </text>
           </g>
         </g>

@@ -1,11 +1,12 @@
 'use server';
 
 import { refresh, updateTag } from 'next/cache';
-import { SOCIALS } from '../home/content';
-import { CONTENT_TAG, writeContent } from '../home/store';
+import { after } from 'next/server';
+import { CONTENT_TAG, readContent, writeContent } from '../home/store';
 import { isAdmin, notReady, signIn, signOut } from './auth';
 import { clean } from './clean';
-import { videoOf } from './instagram';
+import { find, store, tidy } from './files';
+import { codeOf, videoOf } from './instagram';
 
 // Anyone can call these, not only the admin page: each one checks who is asking.
 
@@ -23,11 +24,13 @@ export async function logout() {
   refresh();
 }
 
-/** Saves everything and drops the site's cached copy. Returns what went wrong, if anything. */
+/** Saves everything, drops the site's cached copy and the files no longer used. Returns what went wrong, if anything. */
 export async function save(input: unknown): Promise<string | undefined> {
   if (!(await isAdmin())) return SIGNED_OUT;
   try {
-    await writeContent(clean(input, SOCIALS.map((s) => s.name)));
+    const [before, now] = [await readContent(), clean(input)];
+    await writeContent(now);
+    if (process.env.IMAGEKIT_PRIVATE_KEY) after(() => tidy(before, now).catch(console.error)); // nobody waits for it, and the next save tries again
   } catch (e) {
     return why(e);
   }
@@ -36,44 +39,40 @@ export async function save(input: unknown): Promise<string | undefined> {
 
 type Sent = { url?: string; error?: string };
 
-/** Puts a file, or whatever a web link leads to, on ImageKit. */
-// ponytail: a replaced file stays on ImageKit; delete it there by hand if space runs short
-async function store(file: File | string, name: string): Promise<Sent> {
-  const key = process.env.IMAGEKIT_PRIVATE_KEY;
-  if (!key) return { error: 'IMAGEKIT_PRIVATE_KEY is not set' };
-  const body = new FormData();
-  body.set('file', file);
-  body.set('fileName', name); // ImageKit adds its own ending, so none overwrites another
-  body.set('folder', '/portfolio');
-  try {
-    const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
-      method: 'POST',
-      headers: { Authorization: `Basic ${Buffer.from(`${key}:`).toString('base64')}` },
-      body,
-    });
-    const out = await res.json();
-    return res.ok ? { url: out.url } : { error: `ImageKit: ${out.message}` };
-  } catch (e) {
-    return { error: `ImageKit: ${why(e)}` };
-  }
-}
+const NAMES: Record<string, string> = {
+  'image/jpeg': 'picture.jpg',
+  'image/png': 'picture.png',
+  'image/webp': 'picture.webp',
+  'image/gif': 'picture.gif',
+  'video/mp4': 'clip.mp4',
+  'video/webm': 'clip.webm',
+};
 
-/** Keeps a screenshot or a reel's preview (a JPEG or a short clip, made by the admin page). */
+/** Keeps a picture or a short clip, made small by the admin page. */
 export async function upload(form: FormData): Promise<Sent> {
   if (!(await isAdmin())) return { error: SIGNED_OUT };
   const file = form.get('file');
   if (!(file instanceof File)) return { error: 'That is not a file' };
-  const name = { 'image/jpeg': 'project.jpg', 'video/mp4': 'reel.mp4', 'video/webm': 'reel.webm' }[file.type];
-  return name ? store(file, name) : { error: 'That is not a picture or a clip' };
+  const name = NAMES[file.type];
+  if (!name) return { error: 'That is not a picture or a clip' };
+  try {
+    return { url: await store(file, name) }; // ImageKit adds its own ending, so none overwrites another
+  } catch (e) {
+    return { error: why(e) };
+  }
 }
 
-/** Makes a reel's preview from its link alone: ImageKit keeps the video and cuts 4 silent seconds of it. */
-export async function previewOf(href: unknown): Promise<Sent> {
+/**
+ * A reel's whole video from its link alone. One fetched before is used again; a new one is copied from
+ * Instagram to ImageKit, which sends it out small and in the format each browser likes best.
+ */
+export async function videoFrom(href: unknown): Promise<Sent> {
   if (!(await isAdmin())) return { error: SIGNED_OUT };
   try {
-    const { url, error } = await store(await videoOf(String(href)), 'reel.mp4');
-    return url ? { url: `${url}?tr=w-360,h-640,du-4,ac-none` } : { error };
+    const name = `reel-${codeOf(String(href))}.mp4`;
+    const url = (await find(name)) ?? (await store(await videoOf(String(href)), name, true));
+    return { url: `${url}?tr=w-540` };
   } catch (e) {
-    return { error: `No preview made. ${why(e)}` };
+    return { error: `The video was not fetched. ${why(e)}` };
   }
 }

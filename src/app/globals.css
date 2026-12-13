@@ -13,6 +13,7 @@ body {
 }
 
 body {
+  cursor: default; /* the plain arrow over words, not the typing one */
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

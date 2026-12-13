@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { CREATOR, EXPERIENCE, type Reel } from '../../content';
+import { useEffect, useMemo, useRef } from 'react';
+import type { Reel, Stop, Words } from '../../content';
+import Follow from './Follow';
+import OwnReel from './OwnReel';
 import ReelCard from './ReelCard';
 import styles from '../css/Experience.module.css';
 
@@ -11,8 +13,9 @@ const HEAD = 0.62; // how far down the screen the tip of the line keeps
  * What I have done, on one line. It starts under the headline, swings from one stop to the next as
  * the page scrolls, lighting each as it gets there, and ends over my reels.
  */
-export default function Experience({ reels }: { reels: Reel[] }) {
+export default function Experience({ words, stops, reels }: { words: Words; stops: Stop[]; reels: Reel[] }) {
   const road = useRef<HTMLDivElement>(null);
+  const media = useMemo(() => stops.map((s) => s.media), [stops]);
 
   useEffect(() => {
     const box = road.current!;
@@ -25,7 +28,7 @@ export default function Experience({ reels }: { reels: Reel[] }) {
     // drawn from the tip down: wherever the line crosses HEAD, that is how much of it shows
     const draw = () => {
       const b = box.getBoundingClientRect();
-      if (!total || !b.height) return; // scrolled before the line was laid, or the page is hidden
+      if (!total || !b.height || !line.getTotalLength()) return; // the line is not laid yet, or is not on screen: it has no points to ask for
       const y = innerHeight * HEAD - b.top;
       let lo = 0;
       let hi = total;
@@ -73,7 +76,7 @@ export default function Experience({ reels }: { reels: Reel[] }) {
 
   return (
     <section id="experience" className={styles.experience} aria-label="Experience">
-      <h2 className={styles.headline}>The story so far.</h2>
+      <h2 className={styles.headline}>{words.story}</h2>
       <div ref={road} className={styles.road}>
         <svg className={styles.line} aria-hidden="true">
           <path />
@@ -81,10 +84,10 @@ export default function Experience({ reels }: { reels: Reel[] }) {
           <circle r="11" />
         </svg>
         <ol className={styles.stops}>
-          {EXPERIENCE.map((s) => (
+          {stops.map((s, i) => (
             <li key={s.title} className={styles.stop}>
               <i data-knot className={styles.knot} />
-              <div className={styles.words}>
+              <div className={styles.words} data-media={s.media && i}>
                 <p className={styles.when}>{s.when}</p>
                 <h3 className={styles.title}>{s.title}</h3>
                 <p className={styles.text}>{s.text}</p>
@@ -94,16 +97,17 @@ export default function Experience({ reels }: { reels: Reel[] }) {
         </ol>
         <i data-knot className={styles.end} />
         <h3 className={styles.creator}>
-          {CREATOR.lines.map((l) => (
+          {words.creator.split('\n').map((l) => (
             <span key={l}>{l} </span>
           ))}
         </h3>
-        <p className={styles.creating}>{CREATOR.text}</p>
+        <p className={styles.creating}>{words.creating}</p>
         <ul className={styles.reels} aria-label="My reels">
           {reels.map((r) => (
-            <ReelCard key={r.href} reel={r} />
+            r.video ? <OwnReel key={r.href} reel={r} /> : <ReelCard key={r.href} reel={r} />
           ))}
         </ul>
+        <Follow media={media} />
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import Logo from '@/shared/ui/jsx/Logo';
-import { SITE, slugOf, type Project } from '../../content';
+import { slugOf, type Project } from '../../content';
 import ProjectDock from './ProjectDock';
 import Roll from './Roll';
 import SmoothScroll from './SmoothScroll';
@@ -43,7 +43,7 @@ function Film({ p }: { p: Project }) {
  * Images are unoptimized: an uploaded one comes from ImageKit, already shrunk.
  * `data-in` marks what follows the picture in from the page before, in order.
  */
-export default function ProjectPage({ projects, i }: { projects: Project[]; i: number }) {
+export default function ProjectPage({ projects, i, owner }: { projects: Project[]; i: number; owner: string }) {
   const p = projects[i];
   const next = projects[(i + 1) % projects.length];
   const more = next !== p;
@@ -65,7 +65,7 @@ export default function ProjectPage({ projects, i }: { projects: Project[]; i: n
       <header className={styles.bar}>
         <Link href="/" className={styles.brand} aria-label="Home">
           <Logo size={26} />
-          <span>{SITE.name}</span>
+          <span>{owner}</span>
         </Link>
         <Link href="/#work" className={styles.all}>
           ← <Roll text="All work" />

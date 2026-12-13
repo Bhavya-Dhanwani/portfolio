@@ -6,6 +6,9 @@ type Page = {
   error?: { code: number; message: string };
 };
 
+/** The letters that name a reel in its link. */
+export const codeOf = (href: string) => new URL(href).pathname.match(/\/(?:reels?|p)\/([\w-]+)/)?.[1];
+
 /**
  * The video file behind one of my own reels, from Instagram's official API. The link it gives only
  * works for a while, so it has to be copied somewhere at once.
@@ -14,7 +17,7 @@ type Page = {
 export async function videoOf(href: string): Promise<string> {
   const token = process.env.INSTAGRAM_TOKEN;
   if (!token) throw new Error('INSTAGRAM_TOKEN is not set, so pick the video yourself');
-  const code = new URL(href).pathname.match(/\/(?:reels?|p)\/([\w-]+)/)?.[1];
+  const code = codeOf(href);
   let next: string | undefined = `https://graph.instagram.com/v27.0/me/media?${new URLSearchParams({
     fields: 'shortcode,media_url',
     limit: '100',

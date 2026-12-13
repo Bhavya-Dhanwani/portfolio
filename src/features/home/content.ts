@@ -1,9 +1,37 @@
-export const SITE = { name: 'Bhavya Dhanwani', first: 'Bhavya', last: 'Dhanwani' };
+/** Every line and picture on the site that is not part of a list below. "{age}" becomes my age. */
+export const WORDS = {
+  first: 'Bhavya',
+  last: 'Dhanwani',
+  role: 'Developer & Designer',
+  /** what a search result says under my name */
+  search: 'Bhavya Dhanwani, designer and developer.',
+  tagline: 'Building stuff that matters',
+  ribbon: 'Interfaces • 3D • Systems design engineer • AI Architect',
+  badge: 'Designer • System design engineer • AI Architect',
+  /** me blindfolded, looking up, cut out on transparent; edited from my own photo */
+  portrait: '/me/portrait-wide.webp',
+  work: 'Selected work',
+  skills: 'Things I am good at',
+  /** one headline, split either side of me */
+  left: 'Caffeine',
+  right: 'to code.',
+  born: 'An {age} year old surviving from day 0, when I was born on this planet named Earth.',
+  dreams: "With some high dreams, 'cause my name itself says Big Money.",
+  birthday: '2008-04-27',
+  /** me walking in with a coffee, cut out on transparent */
+  photo: '/me/about.webp',
+  /** the same photo traced in ink, line for line, seen under the cursor; none if empty */
+  ink: '/me/about-ink.webp',
+  story: 'The story so far.',
+  /** over the reels, a line each */
+  creator: 'Learn it.\nBuild it.\nTeach it.',
+  creating: 'I make videos that teach system design in simple words.',
+  contact: "Let's work together.",
+  thanks: "Everyone's in a rush.\nThanks for stopping by.",
+};
+export type Words = typeof WORDS;
 
-export const TAGLINE = 'Building stuff that matters';
-
-/** Me blindfolded, looking up, cut out on transparent; edited from my own photo. */
-export const PORTRAIT = '/me/portrait-wide.webp';
+export const nameOf = (w: Words) => `${w.first} ${w.last}`.trim();
 
 export const GITHUB = 'https://github.com/Bhavya-Dhanwani';
 
@@ -122,8 +150,13 @@ export const PROJECTS: Project[] = [
   },
 ];
 
+export interface Skill {
+  group: string;
+  items: string[];
+}
+
 /** What I work with, in the order it is learnt: each group, and each list, from the basics up. */
-export const SKILLS: { group: string; items: string[] }[] = [
+export const SKILLS: Skill[] = [
   { group: 'Languages', items: ['HTML5', 'CSS', 'JavaScript', 'TypeScript', 'PHP', 'Python', 'C / C++'] },
   { group: 'Frontend', items: ['Tailwind CSS', 'React', 'Next.js', 'GSAP', 'Three.js'] },
   {
@@ -146,33 +179,20 @@ export const SKILLS: { group: string; items: string[] }[] = [
   { group: 'Hardware', items: ['Arduino'] },
 ];
 
-/** My birthday, 27 April 2008: the About section works my age out from it. */
-export const BIRTHDAY = new Date(2008, 3, 27);
-
-/** Whole years since BIRTHDAY, as of `now`. */
-export function ageOn(now: Date) {
-  const had = now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() >= 27);
-  return now.getFullYear() - BIRTHDAY.getFullYear() - (had ? 0 : 1);
+/** Whole years since `birthday` (2008-04-27), as of `now`. */
+export function ageOn(birthday: string, now: Date) {
+  const [y, m, d] = birthday.split('-').map(Number);
+  const had = now.getMonth() + 1 > m || (now.getMonth() + 1 === m && now.getDate() >= d);
+  return now.getFullYear() - y - (had ? 0 : 1);
 }
-
-/** Who I am, in my own words from bhavyadhanwani.dev. "{age}" becomes my age. */
-export const ABOUT = {
-  /** one headline, split either side of me */
-  line: ['Caffeine', 'to code.'],
-  body: [
-    'An {age} year old surviving from day 0, when I was born on this planet named Earth.',
-    "With some high dreams, 'cause my name itself says Big Money.",
-  ],
-  /** me walking in with a coffee, cut out on transparent */
-  image: '/me/about.webp',
-  ink: '/me/about-ink.webp', // the same photo traced in ink, line for line
-};
 
 export interface Stop {
   /** the year, or what I was there */
   when: string;
   title: string;
   text: string;
+  /** a picture, GIF or silent clip that follows the mouse over it */
+  media?: string;
 }
 
 /** What I have done so far, oldest first; the line in the Experience section runs through them all. */
@@ -181,34 +201,33 @@ export const EXPERIENCE: Stop[] = [
     when: '2023',
     title: 'First line of code',
     text: 'A calculator in JavaScript, then a Jarvis of my own.',
+    media: '/story/first-code.mp4',
   },
   {
     when: 'Student',
     title: 'Sheryians Coding School',
     text: 'Where I learnt to build things properly.',
+    media: '/story/student.mp4',
   },
   {
     when: 'Cofounder',
     title: 'codedemons',
     text: 'A two person studio for websites, web apps, 3D and motion.',
+    media: '/story/codedemons.mp4',
   },
   {
     when: '25+ hackathons',
     title: '5 times hackathon winner',
     text: 'More than 25 entered, five of them won.',
+    media: '/story/winner.mp4',
   },
   {
     when: 'Now',
     title: 'Mentor at Sheryians Coding School',
     text: 'Back where I was a student, now on the teaching side.',
+    media: '/story/mentor.mp4',
   },
 ];
-
-/** Over the reels. */
-export const CREATOR = {
-  lines: ['Learn it.', 'Build it.', 'Teach it.'],
-  text: 'I make videos that teach system design in simple words.',
-};
 
 export interface Reel {
   /** https://www.instagram.com/reel/.../ */
@@ -217,6 +236,8 @@ export interface Reel {
   text: string;
   /** a few silent seconds of it, shown on hover */
   preview?: string;
+  /** the whole of it: then it plays from here, and not in Instagram's player */
+  video?: string;
 }
 
 /** My reels. The starting point, like PROJECTS. */
@@ -227,7 +248,7 @@ export const REELS: Reel[] = [
 ];
 
 export interface Social {
-  /** which logo it wears (socialsScene.ts) */
+  /** any brand: its logo is looked up by this name (icons.ts) */
   name: string;
   handle: string;
   href: string;
@@ -235,7 +256,10 @@ export interface Social {
 
 /** What the admin page can change. */
 export interface Content {
+  words: Words;
   projects: Project[];
+  skills: Skill[];
+  experience: Stop[];
   reels: Reel[];
   socials: Social[];
 }

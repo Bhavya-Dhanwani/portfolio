@@ -246,7 +246,7 @@ function paint(canvas: HTMLCanvasElement, image: HTMLImageElement, a: Pose, b: P
 
   // the outline, with round corners
   const r = mix(a.radius, b.radius, k) * dpr;
-  const skip = Math.ceil((r / Math.max(1, top[COLS][0] - top[0][0])) * COLS) + 1;
+  const skip = Math.min(COLS / 2, Math.ceil((r / Math.max(1, top[COLS][0] - top[0][0])) * COLS) + 1); // at most half: it may be seen edge-on
   g.save();
   g.beginPath();
   for (let i = skip; i <= COLS - skip; i++) g.lineTo(top[i][0], top[i][1]);

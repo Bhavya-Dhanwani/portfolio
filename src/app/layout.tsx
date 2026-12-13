@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
-import { SITE } from '@/features/home/content';
+import { nameOf } from '@/features/home/content';
+import { getContent } from '@/features/home/store';
 import './globals.css';
 
 /** PP Formula Narrow, for body copy. */
@@ -17,10 +18,10 @@ const wide = localFont({
   weight: '700',
 });
 
-export const metadata: Metadata = {
-  title: SITE.name,
-  description: `${SITE.name}, designer and developer.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { words } = await getContent();
+  return { title: nameOf(words), description: words.search };
+}
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (

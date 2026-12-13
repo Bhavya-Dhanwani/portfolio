@@ -1,12 +1,10 @@
-const W = 360;
-const H = 640;
-const SECONDS = 4;
+const UPRIGHT: [number, number] = [360, 640]; // a reel's card
 
 /**
- * The opening seconds of any video as a small, silent, upright clip, made right here in the browser:
+ * The opening seconds of any video as a small, silent clip of `size` (null: its own shape), made right here in the browser:
  * it is played once onto a canvas, which is recorded. About half a MB, so a server action takes it.
  */
-export async function clip(file: File): Promise<Blob> {
+export async function clip(file: File, size: [number, number] | null = UPRIGHT, seconds = 4): Promise<Blob> {
   const type = ['video/mp4', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
   const video = document.createElement('video');
   video.muted = true;
@@ -17,6 +15,9 @@ export async function clip(file: File): Promise<Blob> {
       video.onloadeddata = ok;
       video.onerror = no;
     });
+    const small = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+    const even = (n: number) => Math.round((n * small) / 2) * 2; // MP4 takes no odd sides
+    const [W, H] = size ?? [even(video.videoWidth), even(video.videoHeight)];
     const c = document.createElement('canvas');
     c.width = W;
     c.height = H;
@@ -34,7 +35,7 @@ export async function clip(file: File): Promise<Blob> {
     rec.start();
     const timer = setInterval(() => {
       draw();
-      if (!video.ended && video.currentTime < SECONDS) return;
+      if (!video.ended && video.currentTime < seconds) return;
       clearInterval(timer);
       rec.stop();
     }, 1000 / 24);
