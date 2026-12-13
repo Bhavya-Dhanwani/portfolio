@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EXPERIENCE, PROJECTS, REELS, SKILLS, SOCIALS, WORDS } from '../home/content.ts';
 import { clean } from './clean.ts';
-import { OURS, leftovers } from './leftovers.ts';
+import { OURS, leftovers, shown } from './leftovers.ts';
 
 const project = { name: ' One ', what: 'A thing', stack: ['Rust'], href: 'https://a.dev', image: '/work/a.webp' };
 const reel = { href: 'https://www.instagram.com/reel/Ab_1-c/', title: 'R', text: 'About' };
@@ -79,4 +79,9 @@ test('deletes only its own files that nothing uses', () => {
   const before = { reels: [{ video: 'https://ik.io/me/kept.mp4?tr=w-540' }, { video: 'https://ik.io/me/replaced.mp4?tr=w-540' }] };
   const after = { reels: [{ video: 'https://ik.io/me/kept.mp4?tr=w-540' }] };
   assert.deepEqual(leftovers(files, before, after, now), ['replaced.mp4', 'forgotten.mp4']);
+});
+
+test('a video is shown as it is, so ImageKit converts nothing', () => {
+  assert.equal(shown('https://ik.imagekit.io/x/reel.mp4?updatedAt=1'), 'https://ik.imagekit.io/x/reel.mp4?tr=orig-true');
+  assert.equal(shown('https://ik.imagekit.io/x/picture.webp'), 'https://ik.imagekit.io/x/picture.webp');
 });

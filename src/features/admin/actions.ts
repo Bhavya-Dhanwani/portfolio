@@ -64,14 +64,13 @@ export async function upload(form: FormData): Promise<Sent> {
 
 /**
  * A reel's whole video from its link alone. One fetched before is used again; a new one is copied from
- * Instagram to ImageKit, which sends it out small and in the format each browser likes best.
+ * Instagram to ImageKit.
  */
 export async function videoFrom(href: unknown): Promise<Sent> {
   if (!(await isAdmin())) return { error: SIGNED_OUT };
   try {
     const name = `reel-${codeOf(String(href))}.mp4`;
-    const url = (await find(name)) ?? (await store(await videoOf(String(href)), name, true));
-    return { url: `${url}?tr=w-540` };
+    return { url: (await find(name)) ?? (await store(await videoOf(String(href)), name, true)) };
   } catch (e) {
     return { error: `The video was not fetched. ${why(e)}` };
   }

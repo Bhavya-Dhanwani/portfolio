@@ -10,6 +10,12 @@ export interface Kept {
 export const OURS = 'portfolio-admin';
 
 /**
+ * The address to show a file from. A video goes out just as it was put there: without orig-true
+ * ImageKit converts each one, which uses up the plan's monthly video units.
+ */
+export const shown = (url: string) => (/\.(mp4|webm)$/i.test((url = url.split('?')[0])) ? `${url}?tr=orig-true` : url);
+
+/**
  * The files nothing on the site uses any more: the ones this save replaced, and uploads that were
  * never saved. Those get a day, as they may belong to a page that is still open and not saved yet.
  */

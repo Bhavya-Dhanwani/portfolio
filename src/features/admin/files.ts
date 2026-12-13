@@ -1,5 +1,5 @@
 import 'server-only';
-import { OURS, leftovers, type Kept } from './leftovers';
+import { OURS, leftovers, shown, type Kept } from './leftovers';
 
 const FOLDER = '/portfolio';
 
@@ -21,14 +21,17 @@ export async function store(file: File | string, name: string, exact = false): P
   body.set('folder', FOLDER);
   body.set('tags', OURS);
   body.set('useUniqueFileName', String(!exact));
-  return (await ask('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body })).url;
+  return shown((await ask('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body })).url);
 }
 
 // ponytail: the first 1,000 files; page through them with `skip` if there are ever more
 const all = (): Promise<Kept[]> => ask(`https://api.imagekit.io/v1/files?${new URLSearchParams({ path: FOLDER, limit: '1000' })}`);
 
 /** The address of the file of that name, if it is there already. */
-export const find = async (name: string) => (await all()).find((f) => f.name === name && f.tags?.includes(OURS))?.url.split('?')[0];
+export async function find(name: string) {
+  const file = (await all()).find((f) => f.name === name && f.tags?.includes(OURS));
+  return file && shown(file.url);
+}
 
 /** Deletes what the site stopped using (leftovers.ts). */
 export async function tidy(before: unknown, after: unknown) {

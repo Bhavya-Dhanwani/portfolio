@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState, useTransition, type ChangeEvent, type Dispatch, type SetStateAction } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState, useTransition, ViewTransition, type ChangeEvent, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
 import type { Content, Words } from '../../../home/content';
 import { isVideo } from '../../../home/ui/jsx/Follow';
 import { logout, save, upload, videoFrom } from '../../actions';
@@ -72,6 +74,29 @@ const PICTURES = [
   { id: 'ink', label: 'The same photo as a drawing, seen under the mouse (optional)' },
 ] as const;
 
+/** A page each, in this order. */
+const PAGES = [
+  { id: 'texts', name: 'Texts' },
+  { id: 'pictures', name: 'Pictures', about: 'The ones of me.' },
+  { id: 'projects', name: 'Projects', about: 'In this order on the site. Open one to edit it.' },
+  { id: 'skills', name: 'Skills', about: 'With commas between them. A technology\u2019s logo is found by its name.' },
+  { id: 'experience', name: 'Experience', about: 'Each can have a picture, GIF or short video that follows the mouse over it. It is cut to 4:3.' },
+  {
+    id: 'reels',
+    name: 'Reels',
+    about:
+      'Paste a link and its video is fetched and played from this site. On Save, videos no longer used are deleted. If one cannot be fetched, add it yourself; without one, the reel plays in Instagram\u2019s own player.',
+  },
+  { id: 'links', name: 'Links', about: 'The logo is found by the name: GitHub, YouTube, Discord and so on.' },
+] as const;
+
+// which way the pages blend into each other (blend.css)
+const ON = ['admin-on'];
+const BACK = ['admin-back'];
+const WAYS = { 'admin-on': 'admin-on', 'admin-back': 'admin-back', default: 'none' };
+/** What has the same name on two pages flies from its place on one to its place on the other. Not in the CSS module: that renames them. */
+const flies = (name: string): CSSProperties => ({ viewTransitionName: name, viewTransitionClass: 'admin-flies' });
+
 type StopRow = { when: string; title: string; text: string; media: string; key: number };
 const STOP_FIELDS = [
   { id: 'when', label: 'When, or what I was', hint: '25+ hackathons' },
@@ -86,8 +111,10 @@ const codeOf = (href: string) => href.match(/instagram\.com\/.*(?:reels?|p)\/([\
 
 let keys = 0;
 
-/** Everything the admin can change on one page, saved in one go. */
+/** Everything the admin can change, a page for each part, saved in one go. */
 export default function Editor({ saved }: { saved: Content }) {
+  const [, at, n] = usePathname().slice(1).split('/');
+  const router = useRouter();
   const [rows, setRows] = useState<Row[]>(() =>
     saved.projects.map((p) => ({
       ...p,
@@ -117,6 +144,11 @@ export default function Editor({ saved }: { saved: Content }) {
     addEventListener('beforeunload', ask);
     return () => removeEventListener('beforeunload', ask);
   }, [dirty]);
+
+  // on a phone the tabs run off the side: the open one comes into view
+  useEffect(() => {
+    document.querySelector('nav [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [at]);
 
   const touched = () => {
     setDirty(true);
@@ -219,14 +251,31 @@ export default function Editor({ saved }: { saved: Content }) {
     </div>
   );
 
+  const page = PAGES.find((p) => p.id === at);
+  const r = at === 'projects' ? rows[Number(n) - 1] : undefined; // the project that is open
+  /** What each page holds, for the first one. */
+  const inside: Record<(typeof PAGES)[number]['id'], string> = {
+    texts: TEXTS.map((g) => g.title).join(', '),
+    pictures: 'First screen, about me, the drawing',
+    projects: rows.map((x) => x.name).join(', '),
+    skills: skills.map((x) => x.group).join(', '),
+    experience: stops.map((x) => x.title).join(', '),
+    reels: reels.map((x) => x.title).join(', '),
+    links: socials.map((x) => x.name).join(', '),
+  };
+
   return (
     <form action={submit}>
       {/* nothing can be typed while it saves, so "saved" is always true of what is on screen */}
       <fieldset disabled={saving} className={styles.all}>
-        <header className={styles.bar}>
-          <h1>Admin</h1>
+        <header className={styles.bar} style={{ viewTransitionName: 'admin-bar' }}>
+          <h1>
+            <Link href="/admin" transitionTypes={BACK}>
+              Admin
+            </Link>
+          </h1>
           <p role="status" className={note.bad ? styles.error : undefined}>
-            {note.text || (dirty ? 'Not saved yet' : '')}
+            {note.text || (busy ? 'Working on a file' : dirty ? 'Not saved yet' : '')}
           </p>
           <button type="button" onClick={() => logout()}>
             Sign out
@@ -234,252 +283,311 @@ export default function Editor({ saved }: { saved: Content }) {
           <button className={styles.main} disabled={!dirty || busy}>
             {saving ? 'Saving' : 'Save'}
           </button>
+          {page && (
+            <nav aria-label="Sections">
+              {PAGES.map((p, i) => (
+                <Link
+                  key={p.id}
+                  href={`/admin/${p.id}`}
+                  aria-current={p === page ? 'page' : undefined}
+                  style={p === page ? { viewTransitionName: 'admin-tab' } : undefined}
+                  transitionTypes={i > PAGES.indexOf(page) ? ON : BACK}
+                >
+                  {p.name}
+                </Link>
+              ))}
+            </nav>
+          )}
         </header>
 
-        <nav aria-label="Sections" className={styles.jump}>
-          {['Texts', 'Pictures', 'Projects', 'Skills', 'Experience', 'Reels', 'Links'].map((s) => (
-            <a key={s} href={`#${s.toLowerCase()}`}>
-              {s}
-            </a>
-          ))}
-        </nav>
-
-        <h2 id="texts">Texts</h2>
-        {TEXTS.map((group) => (
-          <section key={group.title} className={`${styles.card} ${styles.texts}`}>
-            <h3>{group.title}</h3>
-            {group.fields.map((f) => (
-              <label key={f.id}>
-                {f.label}
-                {f.lines ? (
-                  <textarea value={words[f.id]} rows={f.lines} required onChange={(e) => write({ [f.id]: e.target.value })} />
-                ) : (
-                  <input type={f.kind ?? 'text'} value={words[f.id]} required onChange={(e) => write({ [f.id]: e.target.value })} />
+        <ViewTransition key={`${at}/${r ? n : ''}`} enter={WAYS} exit={WAYS} default="none">
+          <div className={styles.page}>
+            {page ? (
+              <>
+                {r && (
+                  <Link href="/admin/projects" transitionTypes={BACK} className={styles.up}>
+                    All projects
+                  </Link>
                 )}
-              </label>
-            ))}
-          </section>
-        ))}
+                <h2 style={flies(r ? `admin-name-${r.key}` : `admin-${page.id}`)}>{r ? r.name || 'New project' : page.name}</h2>
+                {!r && 'about' in page && <p>{page.about}</p>}
+              </>
+            ) : (
+              <ul className={styles.index}>
+                {PAGES.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/admin/${p.id}`} transitionTypes={ON}>
+                      <b style={flies(`admin-${p.id}`)}>{p.name}</b>
+                      <span>{inside[p.id]}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-        <h2 id="pictures">Pictures of me</h2>
-        <ul className={`${styles.card} ${styles.me}`}>
-          {PICTURES.map((p, i) => (
-            <li key={p.id}>
-              <label className={styles.picture}>
-                {p.label}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {words[p.id] && <img src={words[p.id]} alt="" />}
-                <span>{sending === -2 - i ? 'Uploading' : words[p.id] ? 'Change picture' : 'Add picture'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  disabled={busy}
-                  // the drawing traces the old photo line for line, so a new photo starts without one
-                  onChange={(e) => send(-2 - i, e, fit, (url) => write(p.id === 'photo' ? { photo: url, ink: '' } : { [p.id]: url }))}
-                />
-              </label>
-              {p.id === 'ink' && words.ink && (
-                <button type="button" onClick={() => write({ ink: '' })}>
-                  Remove the drawing
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+            {at === 'texts' &&
+              TEXTS.map((group) => (
+                <section key={group.title} className={`${styles.card} ${styles.texts}`}>
+                  <h3>{group.title}</h3>
+                  {group.fields.map((f) => (
+                    <label key={f.id}>
+                      {f.label}
+                      {f.lines ? (
+                        <textarea value={words[f.id]} rows={f.lines} required onChange={(e) => write({ [f.id]: e.target.value })} />
+                      ) : (
+                        <input type={f.kind ?? 'text'} value={words[f.id]} required onChange={(e) => write({ [f.id]: e.target.value })} />
+                      )}
+                    </label>
+                  ))}
+                </section>
+              ))}
 
-        <h2 id="projects">Projects</h2>
-        <ol className={styles.list}>
-          {rows.map((r, i) => (
-            <li key={r.key} className={styles.card}>
-              <div className={styles.files}>
-                <label className={styles.picture}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {r.image && <img src={r.image} alt={`Screenshot of ${r.name}`} />}
-                  <span>{sending === r.key ? 'Uploading' : r.image ? 'Change picture' : 'Add picture'}</span>
-                  <input type="file" accept="image/*" disabled={busy} onChange={(e) => send(r.key, e, shrink, (image) => project.change(r.key, { image }))} />
-                </label>
-                <label className={styles.picture}>
-                  {r.video && <video className={styles.wide} src={`${r.video}#t=2`} muted loop playsInline preload="metadata" onPointerEnter={(e) => e.currentTarget.play()} onPointerLeave={(e) => e.currentTarget.pause()} />}
-                  <span>{sending === r.key ? 'Uploading' : r.video ? 'Change film' : 'Add film'}</span>
-                  <input type="file" accept="video/mp4,video/webm" disabled={busy} onChange={(e) => send(r.key, e, film, (video) => project.change(r.key, { video }))} />
-                </label>
-              </div>
-              <div className={styles.fields}>
-                {FIELDS.map((f) => (
-                  <label key={f.id}>
-                    {f.label}
-                    {'lines' in f ? (
-                      <textarea
-                        value={r[f.id]}
-                        placeholder={f.hint}
-                        rows={f.lines}
-                        onChange={(e) => project.change(r.key, { [f.id]: e.target.value })}
-                      />
-                    ) : (
+            {at === 'pictures' && (
+              <ul className={`${styles.card} ${styles.me}`}>
+                {PICTURES.map((p, i) => (
+                  <li key={p.id}>
+                    <label className={styles.picture}>
+                      {p.label}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {words[p.id] && <img src={words[p.id]} alt="" />}
+                      <span>{sending === -2 - i ? 'Uploading' : words[p.id] ? 'Change picture' : 'Add picture'}</span>
                       <input
-                        value={r[f.id]}
-                        placeholder={f.hint}
-                        required={!['live', 'stack', 'video'].includes(f.id)}
-                        type={f.id === 'href' || f.id === 'live' ? 'url' : 'text'}
-                        onChange={(e) => project.change(r.key, { [f.id]: e.target.value })}
+                        type="file"
+                        accept="image/*"
+                        disabled={busy}
+                        // the drawing traces the old photo line for line, so a new photo starts without one
+                        onChange={(e) => send(-2 - i, e, fit, (url) => write(p.id === 'photo' ? { photo: url, ink: '' } : { [p.id]: url }))}
                       />
+                    </label>
+                    {p.id === 'ink' && words.ink && (
+                      <button type="button" onClick={() => write({ ink: '' })}>
+                        Remove the drawing
+                      </button>
                     )}
-                  </label>
+                  </li>
                 ))}
-              </div>
-              {tools(project, rows, i, r.name || 'this project')}
-            </li>
-          ))}
-        </ol>
-        <button
-          type="button"
-          onClick={() => project.add({ name: '', what: '', story: '', points: '', stack: '', href: '', live: '', video: '', image: '' })}
-        >
-          Add project
-        </button>
+              </ul>
+            )}
 
-        <h2 id="skills">Skills</h2>
-        <p>With commas between them. A technology&apos;s logo is found by its name.</p>
-        <ol className={styles.list}>
-          {skills.map((g, i) => (
-            <li key={g.key} className={`${styles.card} ${styles.row}`}>
-              <label>
-                Group
-                <input value={g.group} placeholder="Backend" required onChange={(e) => skill.change(g.key, { group: e.target.value })} />
-              </label>
-              <label>
-                Skills
-                <textarea value={g.items} placeholder="Node.js, Kafka" rows={2} required onChange={(e) => skill.change(g.key, { items: e.target.value })} />
-              </label>
-              {tools(skill, skills, i, g.group || 'this group')}
-            </li>
-          ))}
-        </ol>
-        <button type="button" disabled={skills.length >= 12} onClick={() => skill.add({ group: '', items: '' })}>
-          Add group
-        </button>
+            {at === 'projects' && !r && (
+              <>
+                <ol className={styles.list}>
+                  {rows.map((r, i) => (
+                    <li key={r.key} className={styles.line}>
+                      <Link href={`/admin/projects/${i + 1}`} transitionTypes={ON}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {r.image ? <img src={r.image} alt="" style={flies(`admin-shot-${r.key}`)} /> : <i />}
+                        <span>
+                          <b style={flies(`admin-name-${r.key}`)}>{r.name || 'No name yet'}</b>
+                          {r.what}
+                        </span>
+                      </Link>
+                      {tools(project, rows, i, r.name || 'this project')}
+                    </li>
+                  ))}
+                </ol>
+                <button
+                  type="button"
+                  onClick={() => {
+                    project.add({ name: '', what: '', story: '', points: '', stack: '', href: '', live: '', video: '', image: '' });
+                    router.push(`/admin/projects/${rows.length + 1}`, { transitionTypes: ON });
+                  }}
+                >
+                  Add project
+                </button>
+              </>
+            )}
 
-        <h2 id="experience">Experience</h2>
-        <p>Each can have a picture, GIF or short video that follows the mouse over it. It is cut to 4:3.</p>
-        <ol className={styles.list}>
-          {stops.map((s, i) => (
-            <li key={s.key} className={`${styles.card} ${styles.stop}`}>
-              <div className={styles.files}>
-                <label className={styles.picture}>
-                  {s.media &&
-                    (isVideo(s.media) ? (
-                      <video className={styles.four} src={s.media} muted loop autoPlay playsInline />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img className={styles.four} src={s.media} alt="" />
-                    ))}
-                  <span>{sending === s.key ? 'Uploading' : s.media ? 'Change' : 'Add picture, GIF or video'}</span>
-                  <input type="file" accept="image/*,video/*" disabled={busy} onChange={(e) => send(s.key, e, media, (url) => stop.change(s.key, { media: url }))} />
-                </label>
-                {s.media && (
-                  <button type="button" onClick={() => stop.change(s.key, { media: '' })}>
-                    Show nothing
-                  </button>
-                )}
-              </div>
-              <div className={styles.fields}>
-                {STOP_FIELDS.map((f) => (
-                  <label key={f.id}>
-                    {f.label}
-                    <input value={s[f.id]} placeholder={f.hint} required onChange={(e) => stop.change(s.key, { [f.id]: e.target.value })} />
-                  </label>
-                ))}
-              </div>
-              {tools(stop, stops, i, s.title || 'this stop')}
-            </li>
-          ))}
-        </ol>
-        <button type="button" disabled={stops.length >= 12} onClick={() => stop.add({ when: '', title: '', text: '', media: '' })}>
-          Add stop
-        </button>
-
-        <h2 id="reels">Reels</h2>
-        <p>
-          Paste a link and its video is fetched, made small and played from this site. On Save, videos no longer used are deleted. If one cannot
-          be fetched, add it yourself; without one, the reel plays in Instagram&apos;s own player.
-        </p>
-        <ol className={styles.list}>
-          {reels.map((r, i) => (
-            <li key={r.key} className={`${styles.card} ${styles.reel}`}>
-              <div className={styles.files}>
-                <label className={styles.picture}>
-                  {(r.video || r.preview) && <video src={`${r.video || r.preview}#t=0.1`} muted playsInline preload="metadata" />}
-                  <span>{sending === r.key ? 'Uploading' : r.video ? 'Change video' : 'Add whole video'}</span>
-                  <input type="file" accept="video/mp4,video/webm" disabled={busy} onChange={(e) => send(r.key, e, film, (video) => reel.change(r.key, { video }))} />
-                </label>
-                {!r.video && (
+            {r && (
+              <div className={styles.card}>
+                <div className={styles.files}>
                   <label className={styles.picture}>
-                    <span>{sending === r.key ? 'Making the preview' : r.preview ? 'Change preview' : 'Add preview'}</span>
-                    <input
-                      type="file"
-                      accept="video/*"
-                      disabled={busy}
-                      onChange={(e) => send(r.key, e, clip, (preview) => reel.change(r.key, { preview }))}
-                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {r.image && <img src={r.image} alt={`Screenshot of ${r.name}`} style={flies(`admin-shot-${r.key}`)} />}
+                    <span>{sending === r.key ? 'Uploading' : r.image ? 'Change picture' : 'Add picture'}</span>
+                    <input type="file" accept="image/*" disabled={busy} onChange={(e) => send(r.key, e, shrink, (image) => project.change(r.key, { image }))} />
                   </label>
-                )}
-              </div>
-              <div className={styles.fields}>
-                {REEL_FIELDS.map((f) => (
-                  <label key={f.id}>
-                    {f.label}
-                    <input
-                      value={r[f.id]}
-                      placeholder={f.hint}
-                      required
-                      type={f.id === 'href' ? 'url' : 'text'}
-                      readOnly={f.id === 'href' && busy}
-                      onChange={(e) => (f.id === 'href' ? relink(r, e.target.value) : reel.change(r.key, { [f.id]: e.target.value }))}
-                    />
+                  <label className={styles.picture}>
+                    {r.video && <video className={styles.wide} src={`${r.video}#t=2`} muted loop playsInline preload="metadata" onPointerEnter={(e) => e.currentTarget.play()} onPointerLeave={(e) => e.currentTarget.pause()} />}
+                    <span>{sending === r.key ? 'Uploading' : r.video ? 'Change film' : 'Add film'}</span>
+                    <input type="file" accept="video/mp4,video/webm" disabled={busy} onChange={(e) => send(r.key, e, film, (video) => project.change(r.key, { video }))} />
                   </label>
-                ))}
-                {codeOf(r.href) && (
-                  <button type="button" disabled={busy} onClick={() => make(r.key, r.href)}>
-                    {sending === r.key ? 'Fetching the video' : r.video ? 'Check and fetch again' : 'Fetch the video from the link'}
-                  </button>
-                )}
-                <label>
-                  Whole video: a link, or use the button (optional)
-                  <input value={r.video} placeholder="https://..." onChange={(e) => reel.change(r.key, { video: e.target.value })} />
-                </label>
+                </div>
+                <div className={styles.fields}>
+                  {FIELDS.map((f) => (
+                    <label key={f.id}>
+                      {f.label}
+                      {'lines' in f ? (
+                        <textarea
+                          value={r[f.id]}
+                          placeholder={f.hint}
+                          rows={f.lines}
+                          onChange={(e) => project.change(r.key, { [f.id]: e.target.value })}
+                        />
+                      ) : (
+                        <input
+                          value={r[f.id]}
+                          placeholder={f.hint}
+                          required={!['live', 'stack', 'video'].includes(f.id)}
+                          type={f.id === 'href' || f.id === 'live' ? 'url' : 'text'}
+                          onChange={(e) => project.change(r.key, { [f.id]: e.target.value })}
+                        />
+                      )}
+                    </label>
+                  ))}
+                </div>
               </div>
-              {tools(reel, reels, i, r.title || 'this reel')}
-            </li>
-          ))}
-        </ol>
-        <button type="button" disabled={reels.length >= 6} onClick={() => reel.add({ href: '', title: '', text: '', preview: '', video: '' })}>
-          Add reel
-        </button>
+            )}
 
-        <h2 id="links">Links</h2>
-        <p>The logo is found by the name: GitHub, YouTube, Discord and so on.</p>
-        <ol className={styles.list}>
-          {socials.map((s, i) => (
-            <li key={s.key} className={`${styles.card} ${styles.row} ${styles.social}`}>
-              <label>
-                Name
-                <input value={s.name} placeholder="YouTube" required onChange={(e) => social.change(s.key, { name: e.target.value })} />
-              </label>
-              <label>
-                Handle
-                <input value={s.handle} placeholder="@me" required onChange={(e) => social.change(s.key, { handle: e.target.value })} />
-              </label>
-              <label>
-                Link
-                <input type="url" value={s.href} placeholder="https://..." required onChange={(e) => social.change(s.key, { href: e.target.value })} />
-              </label>
-              {tools(social, socials, i, s.name || 'this link')}
-            </li>
-          ))}
-        </ol>
-        <button type="button" disabled={socials.length >= 8} onClick={() => social.add({ name: '', handle: '', href: '' })}>
-          Add link
-        </button>
+            {at === 'skills' && (
+              <>
+                <ol className={styles.list}>
+                  {skills.map((g, i) => (
+                    <li key={g.key} className={`${styles.card} ${styles.row}`}>
+                      <label>
+                        Group
+                        <input value={g.group} placeholder="Backend" required onChange={(e) => skill.change(g.key, { group: e.target.value })} />
+                      </label>
+                      <label>
+                        Skills
+                        <textarea value={g.items} placeholder="Node.js, Kafka" rows={2} required onChange={(e) => skill.change(g.key, { items: e.target.value })} />
+                      </label>
+                      {tools(skill, skills, i, g.group || 'this group')}
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" disabled={skills.length >= 12} onClick={() => skill.add({ group: '', items: '' })}>
+                  Add group
+                </button>
+              </>
+            )}
+
+            {at === 'experience' && (
+              <>
+                <ol className={styles.list}>
+                  {stops.map((s, i) => (
+                    <li key={s.key} className={`${styles.card} ${styles.stop}`}>
+                      <div className={styles.files}>
+                        <label className={styles.picture}>
+                          {s.media &&
+                            (isVideo(s.media) ? (
+                              <video className={styles.four} src={s.media} muted loop autoPlay playsInline />
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img className={styles.four} src={s.media} alt="" />
+                            ))}
+                          <span>{sending === s.key ? 'Uploading' : s.media ? 'Change' : 'Add picture, GIF or video'}</span>
+                          <input type="file" accept="image/*,video/*" disabled={busy} onChange={(e) => send(s.key, e, media, (url) => stop.change(s.key, { media: url }))} />
+                        </label>
+                        {s.media && (
+                          <button type="button" onClick={() => stop.change(s.key, { media: '' })}>
+                            Show nothing
+                          </button>
+                        )}
+                      </div>
+                      <div className={styles.fields}>
+                        {STOP_FIELDS.map((f) => (
+                          <label key={f.id}>
+                            {f.label}
+                            <input value={s[f.id]} placeholder={f.hint} required onChange={(e) => stop.change(s.key, { [f.id]: e.target.value })} />
+                          </label>
+                        ))}
+                      </div>
+                      {tools(stop, stops, i, s.title || 'this stop')}
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" disabled={stops.length >= 12} onClick={() => stop.add({ when: '', title: '', text: '', media: '' })}>
+                  Add stop
+                </button>
+              </>
+            )}
+
+            {at === 'reels' && (
+              <>
+                <ol className={styles.list}>
+                  {reels.map((r, i) => (
+                    <li key={r.key} className={`${styles.card} ${styles.reel}`}>
+                      <div className={styles.files}>
+                        <label className={styles.picture}>
+                          {(r.video || r.preview) && <video src={`${r.video || r.preview}#t=0.1`} muted playsInline preload="metadata" />}
+                          <span>{sending === r.key ? 'Uploading' : r.video ? 'Change video' : 'Add whole video'}</span>
+                          <input type="file" accept="video/mp4,video/webm" disabled={busy} onChange={(e) => send(r.key, e, film, (video) => reel.change(r.key, { video }))} />
+                        </label>
+                        {!r.video && (
+                          <label className={styles.picture}>
+                            <span>{sending === r.key ? 'Making the preview' : r.preview ? 'Change preview' : 'Add preview'}</span>
+                            <input
+                              type="file"
+                              accept="video/*"
+                              disabled={busy}
+                              onChange={(e) => send(r.key, e, clip, (preview) => reel.change(r.key, { preview }))}
+                            />
+                          </label>
+                        )}
+                      </div>
+                      <div className={styles.fields}>
+                        {REEL_FIELDS.map((f) => (
+                          <label key={f.id}>
+                            {f.label}
+                            <input
+                              value={r[f.id]}
+                              placeholder={f.hint}
+                              required
+                              type={f.id === 'href' ? 'url' : 'text'}
+                              readOnly={f.id === 'href' && busy}
+                              onChange={(e) => (f.id === 'href' ? relink(r, e.target.value) : reel.change(r.key, { [f.id]: e.target.value }))}
+                            />
+                          </label>
+                        ))}
+                        {codeOf(r.href) && (
+                          <button type="button" disabled={busy} onClick={() => make(r.key, r.href)}>
+                            {sending === r.key ? 'Fetching the video' : r.video ? 'Check and fetch again' : 'Fetch the video from the link'}
+                          </button>
+                        )}
+                        <label>
+                          Whole video: a link, or use the button (optional)
+                          <input value={r.video} placeholder="https://..." onChange={(e) => reel.change(r.key, { video: e.target.value })} />
+                        </label>
+                      </div>
+                      {tools(reel, reels, i, r.title || 'this reel')}
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" disabled={reels.length >= 6} onClick={() => reel.add({ href: '', title: '', text: '', preview: '', video: '' })}>
+                  Add reel
+                </button>
+              </>
+            )}
+
+            {at === 'links' && (
+              <>
+                <ol className={styles.list}>
+                  {socials.map((s, i) => (
+                    <li key={s.key} className={`${styles.card} ${styles.row} ${styles.social}`}>
+                      <label>
+                        Name
+                        <input value={s.name} placeholder="YouTube" required onChange={(e) => social.change(s.key, { name: e.target.value })} />
+                      </label>
+                      <label>
+                        Handle
+                        <input value={s.handle} placeholder="@me" required onChange={(e) => social.change(s.key, { handle: e.target.value })} />
+                      </label>
+                      <label>
+                        Link
+                        <input type="url" value={s.href} placeholder="https://..." required onChange={(e) => social.change(s.key, { href: e.target.value })} />
+                      </label>
+                      {tools(social, socials, i, s.name || 'this link')}
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" disabled={socials.length >= 8} onClick={() => social.add({ name: '', handle: '', href: '' })}>
+                  Add link
+                </button>
+              </>
+            )}
+          </div>
+        </ViewTransition>
       </fieldset>
     </form>
   );
