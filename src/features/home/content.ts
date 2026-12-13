@@ -22,7 +22,7 @@ export interface Project {
   live?: string;
   /** one 16:10 screenshot of the product itself */
   image: string;
-  /** a silent loop of the product in use, playing behind its own page */
+  /** a silent looping film about it, playing behind its own page (the ones here are made in films/) */
   video?: string;
 }
 
@@ -47,6 +47,7 @@ export const PROJECTS: Project[] = [
     stack: ['Rust', 'Linux cgroups', 'Engine API'],
     href: `${GITHUB}/DOCKER`,
     image: '/work/sasta-docker.webp',
+    video: '/work/sasta-docker.mp4',
   },
   {
     name: 'Hateable',
@@ -63,6 +64,7 @@ export const PROJECTS: Project[] = [
     stack: ['React', 'Node', 'Kubernetes', 'Redis'],
     href: `${GITHUB}/hateable`,
     image: '/work/hateable.webp',
+    video: '/work/hateable.mp4',
   },
   {
     name: 'Katitor',

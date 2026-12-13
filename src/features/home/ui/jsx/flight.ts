@@ -20,7 +20,8 @@ export interface Pic {
   slug: string;
   image: () => HTMLImageElement | undefined;
   pose: () => Pose | undefined;
-  name: () => { x: number; y: number; size: number } | undefined;
+  /** `ink`: its colour, when it is not the home page's black */
+  name: () => { x: number; y: number; size: number; ink?: string } | undefined;
   text: string;
   /** takes it off the page while it flies, with its name or without */
   hide: (on: boolean, name?: boolean) => void;
@@ -41,7 +42,7 @@ const STALE = 3000; // a page not changed by then is not going to
 const inOut = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-type Still = { slug: string; text: string; image?: HTMLImageElement; pose?: Pose; name?: { x: number; y: number; size: number } };
+type Still = { slug: string; text: string; image?: HTMLImageElement; pose?: Pose; name?: ReturnType<Pic['name']> };
 type Trip = { place: string; top: boolean; at: number; stills: Still[]; veil?: HTMLElement };
 
 let here: Port | null = null;
@@ -171,7 +172,7 @@ function land(from: Trip, port: Port) {
         const pose = s && p?.pose();
         if (pose && pose.top[COLS / 2][1] < innerHeight && pose.bottom[COLS / 2][1] > 0) [pic, still] = [p, s];
       }
-      // between two projects there may be nothing to fly: then their middles just melt together
+      // going back between two projects there may be nothing to fly: then they just melt together
       const patience = from.place === '/' || port.place === '/' ? 700 : 260;
       if ((!pic || calm < 3) && waited < patience) return;
       start = now;
@@ -194,9 +195,7 @@ function land(from: Trip, port: Port) {
       canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:91;pointer-events:none';
       word.style.cssText =
         'position:fixed;left:0;top:0;z-index:92;pointer-events:none;white-space:nowrap;transform-origin:0 0;line-height:1;letter-spacing:-0.04em;font-weight:700;font-kerning:none;font-family:var(--font-wide),sans-serif';
-      // ink on the white home page, white on a project's film
-      const ink = (place: string) => (place === '/' ? '#111' : '#fff');
-      word.animate({ color: [ink(from.place), ink(port.place)] }, { duration: 420, fill: 'forwards' });
+      word.animate({ color: [name?.ink ?? '#111', pic.name()?.ink ?? '#111'] }, { duration: 420, fill: 'forwards' });
       word.textContent = still!.name ? still!.text : '';
       word.ariaHidden = 'true';
       document.body.append(canvas, word);

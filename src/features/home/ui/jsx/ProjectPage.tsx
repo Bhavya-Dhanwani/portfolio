@@ -20,12 +20,15 @@ function Name({ name, after }: { name: string; after?: number }) {
   );
 }
 
-/** The product in use, filling the screen; its screenshot, slowly wandered over, when there is no recording. */
-function Film({ p, className }: { p: Project; className: string }) {
+/** Its film, filling the screen (made in films/, each with a tall cut for phones); without one, its screenshot, slowly wandered over. */
+function Film({ p }: { p: Project }) {
   return (
-    <div className={`${styles.film} ${className}`} aria-hidden="true">
+    <div className={styles.film} aria-hidden="true">
       {p.video ? (
-        <video src={p.video} poster={p.image} data-slug={slugOf(p.name)} muted loop playsInline preload="none" />
+        <video key={p.video} poster={p.image} muted loop playsInline preload="none">
+          {p.video.startsWith('/work/') && <source src={p.video.replace('.mp4', '-tall.mp4')} media="(max-aspect-ratio: 4/5)" />}
+          <source src={p.video} />
+        </video>
       ) : (
         <Image unoptimized draggable={false} src={p.image} alt="" width={1280} height={800} />
       )}
@@ -33,20 +36,11 @@ function Film({ p, className }: { p: Project; className: string }) {
   );
 }
 
-/** unoptimized: an uploaded one comes from ImageKit, already shrunk */
-function Card({ p, alt, first }: { p: Project; alt: string; first?: boolean }) {
-  return (
-    <div className={first ? styles.card : `${styles.card} ${styles.rising}`}>
-      <Image unoptimized priority={first} loading={first ? undefined : 'eager'} draggable={false} data-pic={slugOf(p.name)} src={p.image} alt={alt} width={1280} height={800} />
-    </div>
-  );
-}
-
 /**
- * One project, as one scene. The product plays behind everything and its picture hangs in the middle
- * and stays there, while the name, the story and what is in it go by. At the end the next project's
- * picture rises into the same place and its film opens out from behind it, until the screen looks just
- * like the top of that project's page; scrolling on, or a click, then opens it (ProjectDock.tsx).
+ * One project, as one scene. Its film plays behind everything and its picture hangs in the middle
+ * and stays there, while the name, the story and what is in it go by. Then the page ends, on a white card
+ * for the next project. Only a click opens it; scrolling never does.
+ * Images are unoptimized: an uploaded one comes from ImageKit, already shrunk.
  * `data-in` marks what follows the picture in from the page before, in order.
  */
 export default function ProjectPage({ projects, i }: { projects: Project[]; i: number }) {
@@ -61,12 +55,12 @@ export default function ProjectPage({ projects, i }: { projects: Project[]; i: n
       <ProjectDock slug={slugOf(p.name)} />
 
       <div className={styles.back}>
-        <Film p={p} className={styles.now} />
-        {more && <Film p={next} className={styles.then} />}
+        <Film p={p} />
       </div>
       <div className={styles.front}>
-        <Card p={p} alt={`Screenshot of ${p.name}`} first />
-        {more && <Card p={next} alt="" />}
+        <div className={styles.card}>
+          <Image unoptimized priority draggable={false} data-pic={slugOf(p.name)} src={p.image} alt={`Screenshot of ${p.name}`} width={1280} height={800} />
+        </div>
       </div>
       <header className={styles.bar}>
         <Link href="/" className={styles.brand} aria-label="Home">
@@ -132,12 +126,17 @@ export default function ProjectPage({ projects, i }: { projects: Project[]; i: n
       )}
 
       {more && (
-        <section className={styles.next} data-next>
-          <Link prefetch href={`/work/${slugOf(next.name)}`} className={styles.cover}>
-            <span className={styles.title}>
+        <section className={styles.next} aria-label="Next project">
+          <Link prefetch href={`/work/${slugOf(next.name)}`} className={styles.open}>
+            <span className={styles.label}>Next project</span>
+            <Image unoptimized draggable={false} data-pic={slugOf(next.name)} src={next.image} alt="" width={1280} height={800} />
+            <span className={styles.about}>
               <Name name={next.name} />
+              <span className={styles.what}>{next.what}</span>
+              <span className={styles.go}>
+                <Roll text="Open project" /> →
+              </span>
             </span>
-            <span className={styles.hint}>Next project. Keep scrolling</span>
           </Link>
         </section>
       )}

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="assets/kit.css" />
+<style>
+  #root { font-family: 'League Gothic', sans-serif; text-transform: uppercase; background: #5546ff; --v: #5546ff; --l: #b3ee15; --p: #ff7dfd; --o: #f7a95e; color: #111; }
+  .big { font-size: calc(var(--u) * 62); line-height: 0.8; white-space: nowrap; }
+  .tall-fit { line-height: 0.8; white-space: nowrap; }
+  .paper { background: #fff; border-radius: calc(var(--u) * 1.2); padding: calc(var(--u) * 4); box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) #0005; }
+  .paper b { display: block; font-weight: 400; font-size: calc(var(--u) * 11); line-height: 0.9; margin-bottom: calc(var(--u) * 3); }
+  .bar { height: calc(var(--u) * 2); border-radius: 9px; background: #1113; margin-bottom: calc(var(--u) * 2); transform-origin: 0 50%; }
+  .box { background: #c98a4b; border-radius: calc(var(--u) * 1); color: #111; font-size: calc(var(--u) * 5.4); }
+  .box::before { content: ''; position: absolute; inset: 0 43% 62%; background: #f3d9b0; }
+  .box span { position: absolute; left: 8%; bottom: 8%; }
+  .coin { border-radius: 50%; background: var(--l); border: calc(var(--u) * 0.9) solid #111; font-size: calc(var(--u) * 8); }
+  .row { background: #fff; border-radius: calc(var(--u) * 1.4); display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--u) * 3); font-size: calc(var(--u) * 6); white-space: nowrap; }
+  .row i { font-style: normal; opacity: 0.45; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="18" data-width="1920" data-height="1080" data-motion-blur="on">
+  <div id="s0" class="scene clip" data-start="0" data-duration="3.2" data-track-index="0" style="z-index:1"><div class="in" style="background:var(--v)"></div></div>
+  <div id="s1" class="scene clip" data-start="2.4" data-duration="4.6" data-track-index="1" style="z-index:2"><div class="in" style="background:var(--l)"></div></div>
+  <div id="s2" class="scene clip" data-start="6.2" data-duration="3.7" data-track-index="0" style="z-index:3"><div class="in" style="background:var(--o)"></div></div>
+  <div id="s3" class="scene clip" data-start="9.1" data-duration="3.7" data-track-index="1" style="z-index:4"><div class="in" style="background:#111"></div></div>
+  <div id="s4" class="scene clip" data-start="12" data-duration="3.7" data-track-index="0" style="z-index:5"><div class="in" style="background:var(--p)"></div></div>
+  <div id="s5" class="scene clip" data-start="14.9" data-duration="3.1" data-track-index="1" style="z-index:6"><div class="in" style="background:var(--l)"></div></div>
+  <div id="s6" class="scene clip" data-start="17.2" data-duration="0.8" data-track-index="0" style="z-index:7"><div class="in" style="background:var(--v)"></div></div>
+</div>
+<div id="bin">
+  <img src="assets/emoji1.webp" />
+  <img src="assets/emoji2.webp" />
+  <img src="assets/emoji3.webp" />
+  <img src="assets/scribble.webp" />
+  <img src="assets/badge.webp" />
+</div>
+<script src="assets/kit.js"></script>
+<script>
+
+  // 0: the name drops in, the faces bounce through it
+  const name = big(I(0), 'DUEVORA', { y: '50%' }, 0.94, tall ? 92 : 84, '#fff');
+  tl.fromTo(name.querySelectorAll('.l'), { yPercent: 130, rotation: 8 }, { yPercent: 0, rotation: 0, duration: 0.8, stagger: 0.045, ease: 'back.out(1.3)' }, 0.05);
+  const ball = (n, x, tx, ty, w, t, spin) => {
+    const b = at(I(0), { x, y: '62%', tx, ty, w, html: img(n) });
+    tl.fromTo(b, { y: -H * 1.1, rotation: -spin }, { y: 0, rotation: 0, duration: 1.15, ease: 'bounce.out' }, t);
+    tl.to(b, { y: -H * 1.2, rotation: spin, duration: 0.55, ease: 'power3.in' }, 2.25 + t * 0.3);
+  };
+  ball('emoji1', '13%', '24%', '70%', 52, 0.3, 160);
+  ball('emoji2', '87%', '78%', '84%', 46, 0.55, -190);
+  const s0a = at(I(0), { x: '24%', y: '20%', tx: '30%', ty: '16%', w: 62, html: img('scribble') });
+  const s0b = at(I(0), { x: '78%', y: '86%', tx: '72%', ty: '62%', w: 60, html: img('scribble') });
+  [s0a, s0b].forEach((s, i) => tl.fromTo(s, { clipPath: 'inset(-10% 110% -10% -10%)' }, { clipPath: 'inset(-10% -10% -10% -10%)', duration: 0.8, ease: 'power2.inOut' }, 0.75 + i * 0.2));
+  const badge = at(I(0), { x: '71%', y: '22%', tx: '76%', ty: '28%', w: 26, html: img('badge') });
+  tl.fromTo(badge, { scale: 0, rotation: -140 }, { scale: 1, rotation: 0, duration: 0.6, ease: 'back.out(1.6)' }, 0.9);
+  tl.to(badge, { rotation: 70, duration: 1.7, ease: 'none' }, 1.5);
+
+  // 1: one sheet of paper goes from quotation to payment, and the room changes with it
+  open('s1', 2.4, '14% 60%', 0.8);
+  const steps = [['Quotation', '#b3ee15'], ['Order', '#ff7dfd'], ['Invoice', '#f7a95e'], ['Payment', '#5546ff']];
+  steps.forEach(([word, ground], i) => {
+    const t = 2.7 + i * 0.86;
+    if (i) {
+      const flood = at(I(1), { w: '100%', h: '100%', css: `background:${ground}` });
+      tl.fromTo(flood, { clipPath: `circle(0% at ${tall ? '50% 70%' : '16% 55%'})` }, { clipPath: `circle(130% at ${tall ? '50% 70%' : '16% 55%'})`, duration: 0.55, ease: 'power2.inOut' }, t - 0.2);
+    }
+    const w = big(I(1), word, { y: '74%', ty: '21%' }, 0.94, tall ? 50 : 46, i === 3 ? '#fff' : '#111');
+    show(w, t - 0.05);
+    tl.fromTo(w.querySelectorAll('.l'), { yPercent: 125 }, { yPercent: 0, stagger: 0.02, duration: 0.45 }, t - 0.05);
+    if (i < 3) tl.to(w.querySelectorAll('.l'), { yPercent: -125, stagger: 0.012, duration: 0.22, ease: 'power3.in' }, t + 0.6);
+  });
+  steps.forEach(([word], i) => {
+    const t = 2.7 + i * 0.86;
+    const p = at(I(1), { x: `${14 + i * 24}%`, y: '36%', tx: `${38 + i * 8}%`, ty: `${56 + i * 5}%`, w: 46, h: 60, cls: 'paper', html: `<b>${word}</b>${each(4, (k) => `<div class="bar" style="width:${[92, 70, 84, 52][(k + i) % 4]}%"></div>`).join('')}<div class="a" style="right:8%;bottom:7%;width:34%;height:9%;border-radius:9px;background:${['#b3ee15', '#ff7dfd', '#f7a95e', '#5546ff'][i]}"></div>` });
+    show(p, t);
+    tl.fromTo(p, i ? { x: -(tall ? W * 0.08 : W * 0.24), y: tall ? -H * 0.05 : 0, rotation: -6, scale: 1 } : { x: -W * 0.5, y: H * 0.4, rotation: -50, scale: 0.6 }, { x: 0, y: 0, rotation: [-5, 3, -3, 5][i], scale: 1, duration: 0.6 }, t);
+    tl.fromTo(p.querySelectorAll('.bar'), { scaleX: 0 }, { scaleX: 1, stagger: 0.05, duration: 0.4 }, t + 0.12);
+  });
+  const paid = at(I(1), { x: '90%', y: '42%', tx: '64%', ty: '74%', w: 38, html: img('badge') + '<div class="a c" style="inset:0;font-size:calc(var(--u)*13)">PAID</div>' });
+  tl.fromTo(paid, { scale: 3.4, opacity: 0, rotation: 40 }, { scale: 1, opacity: 1, rotation: -14, duration: 0.28, ease: 'power4.in' }, 5.62);
+
+  // 2: the stock rolls by on a belt and every box is scanned
+  open('s2', 6.2, 'slant');
+  at(I(2), { y: tall ? '90%' : '95%', w: '100%', h: '20%', css: 'background:#111' });
+  const stockWord = at(I(2), { x: '50%', y: '30%', ty: '24%', cls: 'tall-fit', css: `font-size:${tall ? u * 92 : u * 112}px;color:#fff`, html: 'Stock Stock Stock' });
+  tl.fromTo(stockWord, { x: W * 0.35 }, { x: -W * 0.35, duration: 3.7, ease: 'none' }, 6.2);
+  const names = ['Products', 'Vendors', 'Orders', 'Receipts'];
+  const gap = tall ? 52 : 56;
+  each(9, (i) => {
+    const s = [44, 36, 50, 40][i % 4];
+    const b = at(I(2), { x: 0, y: H / u - (tall ? 19 : 6) - s / 2 - (tall ? 0 : 0), w: s * 1.1, h: s, cls: 'box', html: `<span>${names[i % 4]}</span>` });
+    b.style.top = H * (tall ? 0.8 : 0.85) - (s * u) / 2 + 'px';
+    const x0 = (i - 6.2) * gap * u, go = gap * u * 5.2;
+    tl.fromTo(b, { x: x0 }, { x: x0 + go, duration: 3.6, ease: 'none' }, 6.2);
+    const scan = W * (tall ? 0.6 : 0.82), when = 6.2 + ((scan - x0) / go) * 3.6;
+    if (when > 6.5 && when < 9.6) {
+      const ok = at(b, { cls: 'c', w: 17, h: 17, css: 'background:var(--l);border-radius:50%;border:calc(var(--u)*.8) solid #111', html: '<svg viewBox="0 0 24 24" width="70%" fill="none" stroke="#111" stroke-width="3.4"><path pathLength="1" d="M4 13l5 5L20 6"/></svg>' });
+      ok.style.left = '84%'; ok.style.top = '6%';
+      tl.fromTo(ok, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, when);
+      tl.fromTo(b, { backgroundColor: '#f6ff9a' }, { backgroundColor: '#c98a4b', duration: 0.4, ease: 'power1.in', immediateRender: false }, when);
+    }
+  });
+  const beam = at(I(2), { x: tall ? '60%' : '82%', y: '50%', w: 2.2, h: '100%', css: 'background:var(--v);box-shadow:0 0 calc(var(--u)*6) calc(var(--u)*2) #5546ff99' });
+  tl.fromTo(beam, { scaleY: 0 }, { scaleY: 1, duration: 0.5 }, 6.7);
+  const scanner = at(I(2), { x: '10%', y: '40%', tx: '18%', ty: '52%', w: 44, html: img('emoji3') });
+  tl.fromTo(scanner, { x: -W * 0.4, rotation: -120 }, { x: 0, rotation: 0, duration: 0.9 }, 6.6);
+  tl.to(scanner, { rotation: 22, duration: 0.35, ease: 'power2.inOut', yoyo: true, repeat: 5 }, 7.5);
+
+  // 3: coins fall into columns, then the two sides of the books meet
+  open('s3', 9.1, 'down');
+  const cols = tall ? 5 : 10;
+  each(cols, (c) => {
+    const n = tall ? [4, 6, 5, 8, 10][c] : [3, 5, 4, 6, 5, 6, 7, 6, 8, 10][c];
+    each(n, (k) => {
+      const coin = at(I(3), { x: `${(c + 0.5) * (100 / cols)}%`, y: 0, w: tall ? 18 : 15, h: 7, cls: 'coin' });
+      coin.style.top = H - (k + 0.6) * 6.1 * u + 'px';
+      tl.fromTo(coin, { y: -H - 200, rotation: rnd(-60, 60) }, { y: 0, rotation: 0, duration: 0.5, ease: 'power2.in' }, 9.35 + c * 0.05 + k * 0.07);
+    });
+  });
+  ['Income', 'Expenses', 'Banking', 'Cash'].forEach((w, i) => {
+    const l = at(I(3), { x: i % 2 ? '83%' : '17%', y: `${14 + (i >> 1) * 24}%`, tx: '50%', ty: `${12 + i * 13}%`, cls: 'tall-fit', css: `font-size:calc(var(--u) * ${tall ? 24 : 23});color:${['#b3ee15', '#ff7dfd', '#fff', '#f7a95e'][i]}`, html: letters(w) });
+    tl.fromTo(l.querySelectorAll('.l'), { opacity: 0, yPercent: 60, rotationX: -90 }, { opacity: 1, yPercent: 0, rotationX: 0, stagger: 0.03, duration: 0.5 }, 9.6 + i * 0.3);
+  });
+  const tick = at(I(3), { x: '50%', y: '56%', ty: '74%', w: tall ? 80 : 150, html: '<svg viewBox="0 0 100 60" fill="none" stroke="#b3ee15" stroke-width="9"><path pathLength="1" d="M8 30l26 24L94 5"/></svg>' });
+  draw(tick.querySelector('path'), 11.05, 0.6, 'power3.inOut');
+
+  // 4: the four reports, each drawing itself
+  open('s4', 12, 'left');
+  const svg = (inner) => `<svg viewBox="0 0 100 60" style="width:100%;overflow:visible" fill="none" stroke="#5546ff" stroke-width="5">${inner}</svg>`;
+  const charts = [
+    svg('<path pathLength="1" d="M4 8H96M4 24H96M4 40H70M4 56H84"/>'),
+    svg('<path pathLength="1" stroke="#b3ee15" stroke-width="8" d="M2 54L24 38L46 46L70 18L98 4"/>'),
+    svg('<path pathLength="1" stroke="#111" d="M50 2V58M22 58H78M8 14H92M8 14L-2 36H18L8 14M92 14L82 36H102L92 14"/>'),
+    svg('<path pathLength="1" stroke="#f7a95e" stroke-width="8" d="M2 30C14 0 26 0 38 30S62 60 74 30S92 10 98 14"/>'),
+  ];
+  ['Trial balance', 'Profit and loss', 'Balance sheet', 'Cash flow'].forEach((w, i) => {
+    const p = at(I(4), { x: `${13.5 + i * 24.4}%`, y: `${i % 2 ? 46 : 56}%`, tx: i % 2 ? '74%' : '26%', ty: i < 2 ? '30%' : '74%', w: tall ? 44 : 39, h: tall ? 70 : 78, cls: 'paper', html: `<b>${w}</b><div style="margin-top:calc(var(--u)*7)">${charts[i]}</div><div style="margin-top:calc(var(--u)*7)">${each(3, (k) => `<div class="bar" style="width:${[90, 64, 78][k]}%"></div>`).join('')}</div>` });
+    tl.fromTo(p, { y: H * 1.1, rotation: (i - 1.5) * 22 }, { y: 0, rotation: [-3, 2, -2, 4][i], duration: 0.85, ease: 'back.out(1.1)' }, 12.25 + i * 0.16);
+    draw(p.querySelector('path'), 12.7 + i * 0.2, 1);
+    tl.fromTo(p.querySelectorAll('.bar'), { scaleX: 0 }, { scaleX: 1, stagger: 0.06, duration: 0.5 }, 13.3 + i * 0.14);
+    tl.to(p, { y: -H * 1.2, rotation: (i - 1.5) * -14, duration: 0.6, ease: 'power3.in' }, 14.65 + i * 0.07);
+  });
+
+  // 5: every change rolls into the log
+  open('s5', 14.9, 'up');
+  const log = [['Invoice created', 'Sales'], ['Stock updated', 'Inventory'], ['Payment received', 'Treasury'], ['Vendor added', 'Purchases'], ['Role changed', 'Staff'], ['Order confirmed', 'Sales'], ['Price edited', 'Products'], ['Expense booked', 'Treasury'], ['Report exported', 'Reports'], ['Receipt matched', 'Banking'], ['Stock moved', 'Inventory'], ['Login', 'Staff']];
+  const rowsIn = (x, tx, dir, off) => {
+    const belt = at(I(5), { x, tx, y: '50%', w: tall ? 88 : 80, h: 12 * 13 });
+    log.forEach((_, k) => {
+      const [w, m] = log[(k + off) % log.length];
+      const r = at(belt, { x: 0, y: 0, w: tall ? 88 : 80, h: 11, cls: 'row', html: `<span>${w}</span><i>${m}</i>` });
+      r.style.left = '50%'; r.style.top = (k * 13 + 6) * u + 'px';
+      if (k % 4 === 1) r.style.background = '#ff7dfd';
+    });
+    tl.fromTo(belt, { y: dir * H * 0.42 }, { y: -dir * H * 0.42, duration: 2.9, ease: 'power1.inOut' }, 14.9);
+  };
+  rowsIn('20%', '50%', 1, 0);
+  if (!tall) rowsIn('80%', '50%', -1, 5);
+  const ring = at(I(5), { y: '84%', ty: '72%', w: tall ? 96 : 120, html: '<svg viewBox="0 0 100 40" style="overflow:visible" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><path pathLength="1" d="M18 8C48-4 92 0 95 17S60 40 30 36S-2 22 10 12S60-2 84 6"/></svg><div class="a c" style="inset:0;font-size:calc(var(--u)*17);color:#111"><span style="background:var(--l);padding:0 .15em">Nothing lost</span></div>' });
+  tl.fromTo(ring, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.8)' }, 15.7);
+  draw(ring.querySelector('path'), 15.85, 0.8);
+
+  // back to the plain ground it starts on
+  open('s6', 17.2, '50% 84%', 0.7);
+  done();
+</script>
+</body>
+</html>

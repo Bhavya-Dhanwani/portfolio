@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="assets/kit.css" />
+<style>
+  #root { font-family: 'League Gothic', sans-serif; text-transform: uppercase; background: #5546ff; --v: #5546ff; --l: #b3ee15; --p: #ff7dfd; --t: #2fe0c4; --k: #0b0d14; color: #fff; }
+  .strip { display: flex; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 4.6) 0; background: #0b0d14 radial-gradient(circle, #5546ff 0 0) no-repeat 0 0 / 0 0; }
+  .strip::before, .strip::after { content: ''; position: absolute; left: 0; right: 0; height: calc(var(--u) * 2); background: repeating-linear-gradient(90deg, #fff 0 calc(var(--u) * 2.4), transparent 0 calc(var(--u) * 5)); }
+  .strip::before { top: calc(var(--u) * 1.3); } .strip::after { bottom: calc(var(--u) * 1.3); }
+  .strip img { width: calc(var(--u) * 42); height: calc(var(--u) * 26); object-fit: cover; flex: none; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+  video { position: absolute; object-fit: cover; }
+  .short { border-radius: calc(var(--u) * 2.4); overflow: hidden; border: calc(var(--u) * 0.9) solid var(--l); background: #222; }
+  .short img { width: 100%; height: 100%; object-fit: cover; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="18" data-width="1920" data-height="1080" data-motion-blur="on">
+  <div id="s0" class="scene clip" data-start="0" data-duration="3.4" data-track-index="0" style="z-index:1"><div class="in" style="background:var(--v)"></div></div>
+  <div id="s1" class="scene" style="z-index:2"><div class="in"><video id="storm" class="clip" src="assets/storm.mp4" muted playsinline data-start="2.6" data-duration="4.2" data-playback-rate="0.56" data-track-index="1" style="inset:0;width:100%;height:100%"></video></div></div>
+  <div id="s2" class="scene clip" data-start="6.2" data-duration="3.7" data-track-index="0" style="z-index:3"><div class="in" style="background:var(--l)"></div></div>
+  <div id="s3" class="scene clip" data-start="9.1" data-duration="3.7" data-track-index="1" style="z-index:4"><div class="in" style="background:var(--p)"></div></div>
+  <div id="s4" class="scene clip" data-start="12" data-duration="3.6" data-track-index="0" style="z-index:5"><div class="in" style="background:var(--k)"></div></div>
+  <div id="s5" class="scene clip" data-start="14.8" data-duration="3.2" data-track-index="1" style="z-index:6"><div class="in" style="background:var(--t)"></div></div>
+  <div id="s6" class="scene clip" data-start="17.2" data-duration="0.8" data-track-index="0" style="z-index:7"><div class="in" style="background:var(--v)"></div></div>
+</div>
+<div id="bin"><img src="assets/katlogo.webp" /><img src="assets/f1.webp" /><img src="assets/photo.webp" /><img src="assets/f2.webp" /><img src="assets/f3.webp" /><img src="assets/p2.webp" /><img src="assets/scribble.webp" /></div>
+<script src="assets/kit.js"></script>
+<script>
+  const shots = ['f1', 'photo', 'f2', 'f3'];
+  const strip = (into, y, ty, rot, dir, t, d) => {
+    const s = at(into, { y, ty, cls: 'strip', css: 'transform-origin:50% 50%', html: each(14, (i) => `<img src="assets/${shots[(i * 3 + (dir > 0)) % 4]}.webp" style="object-position:50% 25%">`).join('') });
+    gsap.set(s, { rotation: rot });
+    tl.fromTo(s, { x: dir * W * 0.55 }, { x: -dir * W * 0.55, duration: d, ease: 'none' }, t);
+    tl.fromTo(s, { scaleY: 0 }, { scaleY: 1, duration: 0.45, ease: 'back.out(1.4)' }, t); // the first frame is plain, so the loop has no seam
+    return s;
+  };
+
+  // 0: film runs through, the name stands, the cat walks on
+  strip(I(0), '20%', '14%', -6, 1, 0, 3.4);
+  strip(I(0), '88%', '88%', 5, -1, 0, 3.4);
+  const name = big(I(0), 'KATITOR', { y: '53%' }, 0.95, tall ? 80 : 74, '#fff', 0.36);
+  tl.fromTo(L(name), { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, stagger: 0.06, duration: 0.5, ease: 'back.out(1.6)' }, 0.1);
+  const cat = at(I(0), { x: '50%', y: '64%', ty: '70%', w: tall ? 82 : 78, html: img('katlogo') });
+  tl.fromTo(cat, { x: -W * 0.9 }, { x: tall ? W * 0.02 : W * 0.3, duration: 1.2, ease: 'power3.out' }, 0.7);
+  tl.fromTo(cat, { rotation: -5, y: 0 }, { rotation: 5, y: -3 * u, duration: 0.2, ease: 'sine.inOut', yoyo: true, repeat: 5 }, 0.7);
+  tl.to(cat, { x: W * 1.1, rotation: 12, y: -18 * u, duration: 0.6, ease: 'power3.in' }, 2.3);
+
+  // 1: the playhead runs over hours of footage and pulls out the moments worth keeping
+  open('s1', 2.6, 'right');
+  at(I(1), { w: '100%', h: '100%', css: 'background:linear-gradient(#0000 35%,#0b0d14ee 78%)' });
+  const n = tall ? 44 : 96, wave = at(I(1), { y: '86%', w: '100%', h: 22 });
+  const hot = [[0.16, 94], [0.5, 88], [0.83, 91]];
+  each(n, (i) => {
+    const f = (i + 0.5) / n, near = Math.max(...hot.map(([c]) => Math.exp(-(((f - c) / 0.06) ** 2))));
+    const b = at(wave, { x: 0, y: 0, w: (W / u / n) * 0.62, h: 3 + rnd(3) + near * 14, css: 'background:#fff;border-radius:99px' });
+    b.style.left = f * 100 + '%'; b.style.top = '50%';
+    tl.fromTo(b, { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'back.out(2)' }, 2.9 + f * 0.5);
+    tl.to(b, { backgroundColor: near > 0.35 ? '#b3ee15' : '#5546ff', duration: 0.12 }, 3.5 + f * 2.1);
+  });
+  const head = at(I(1), { x: 0, y: '86%', w: 0.9, h: 30, css: 'background:#ff7dfd' });
+  tl.fromTo(head, { x: 0 }, { x: W, duration: 2.1, ease: 'none' }, 3.5);
+  hot.forEach(([c, score], i) => {
+    const t = 3.5 + c * 2.1;
+    const card = at(I(1), { x: `${c * 100}%`, y: '42%', tx: `${[22, 50, 78][i]}%`, ty: `${[26, 44, 62][i]}%`, w: tall ? 40 : 36, h: tall ? 64 : 62, cls: 'short', html: `<img src="assets/${['f1', 'f2', 'f3'][i]}.webp">` });
+    show(card, t);
+    tl.fromTo(card, { y: H * 0.45, scale: 0.1, rotation: -20 }, { y: 0, scale: 1, rotation: [-5, 3, 6][i], duration: 0.6, ease: 'back.out(1.3)' }, t);
+    const chip = at(card, { cls: 'c', w: 18, h: 13, css: 'background:#b3ee15;color:#0b0d14;font-size:calc(var(--u)*10);border-radius:calc(var(--u)*1.6)', html: '<span></span>' });
+    chip.style.left = '76%'; chip.style.top = '90%';
+    tl.fromTo(chip, { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(2)' }, t + 0.25);
+    count(chip.firstChild, 0, score, t + 0.25, 0.6);
+  });
+
+  // 2: captions, word for word and on time
+  open('s2', 6.2, '50% 80%', 0.6);
+  const say = [['WHISPER', 6.45], ['RUNS IN', 6.95], ['YOUR OWN', 7.35], ['BROWSER', 7.85]];
+  say.forEach(([w, t], i) => {
+    const y = `${14 + i * 24}%`;
+    const el = big(I(2), w, { y }, 0.95, tall ? 38 : 21, '#0b0d14', 0.385);
+    const bar = at(I(2), { y, w: '100%', h: tall ? 45 : 25, css: `background:${['#5546ff', '#ff7dfd', '#0b0d14', '#2fe0c4'][i]};transform-origin:0 50%` });
+    el.parentNode.insertBefore(bar, el);
+    tl.fromTo(L(el), { yPercent: 60, opacity: 0, rotation: rnd(-10, 10) }, { yPercent: 0, opacity: 1, rotation: 0, stagger: 0.025, duration: 0.3, ease: 'back.out(2)' }, t);
+    tl.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 0.42, ease: 'power2.inOut' }, t + 0.1);
+    if (i !== 1 && i !== 3) tl.to(L(el), { color: '#fff', stagger: 0.04, duration: 0.05 }, t + 0.14);
+    if (i < 3) tl.to(bar, { scaleX: 0, transformOrigin: '100% 50%', duration: 0.35, ease: 'power2.in' }, t + 0.75).to(L(el), { color: '#0b0d14', stagger: 0.02, duration: 0.05 }, t + 0.8);
+  });
+  const clock = at(I(2), { x: '84%', tx: '70%', y: '3%', ty: '4%', cls: 'mono', css: `background:#0b0d14;color:#b3ee15;padding:.1em .5em;border-radius:99px;font-size:calc(var(--u)*${tall ? 7 : 6});white-space:nowrap`, html: '00:00:04.120' });
+  count(clock, 4120, 7360, 6.5, 2.4, (v) => `00:00:0${Math.floor(v / 1000)}.${String(Math.round(v) % 1000).padStart(3, '0')}`, 'none');
+
+  say.forEach(([, t], i) => i && tl.to(clock, { y: i * 0.24 * H, duration: 0.3 }, t));
+
+  // 3: one voice, many languages
+  open('s3', 9.1, 'up');
+  const bars = tall ? 44 : 72;
+  each(bars, (i) => {
+    const a = (i / bars) * Math.PI * 2, r = tall ? 46 : 58;
+    const b = at(I(3), { w: 2.6, h: 12, ty: '44%', css: `background:${i % 3 ? '#0b0d14' : '#5546ff'};border-radius:99px` });
+    gsap.set(b, { x: Math.cos(a) * r * u * (tall ? 1 : 1.35), y: Math.sin(a) * r * u, rotation: (a * 180) / Math.PI + 90 });
+    const beat = (t, s) => tl.to(b, { scaleY: s, duration: 0.22, ease: 'sine.inOut' }, t);
+    tl.fromTo(b, { scaleY: 0 }, { scaleY: 1, duration: 0.3 }, 9.35 + i * 0.004);
+    each(12, (k) => beat(9.7 + k * 0.23, 0.5 + 2.6 * Math.abs(Math.sin(i * 0.7 + k * 1.9)) * Math.abs(Math.cos(i * 0.23 + k))));
+  });
+  [['Hello', 12, 24, 24, 10], ['Hola', 86, 20, 78, 18], ['नमस्ते', 14, 78, 24, 78], ['Bonjour', 84, 80, 74, 70], ['Ciao', 33, 10, 22, 28], ['Olá', 66, 90, 82, 86], ['你好', 93, 50, 82, 44], ['こんにちは', 37, 90, 36, 92], ['Hallo', 6, 50, 18, 46]].forEach(([w, x, y, tx, ty], i) => {
+    const d = at(I(3), { x: `${x}%`, y: `${y}%`, tx: `${tx}%`, ty: `${ty}%`, cls: 'c', css: `background:${['#5546ff', '#0b0d14', '#b3ee15'][i % 3]};color:${i % 3 === 2 ? '#0b0d14' : '#fff'};font-size:calc(var(--u)*${/[a-z]/.test(w) ? 12 + (i % 2) * 4 : 9});padding:.1em .55em .16em;border-radius:99px 99px 99px 12px;white-space:nowrap;font-family:'League Gothic','Noto Sans JP','Nirmala UI','Microsoft YaHei',sans-serif`, html: w });
+    tl.fromTo(d, { scale: 0, rotation: rnd(-40, 40) }, { scale: 1, rotation: rnd(-7, 7), duration: 0.45, ease: 'back.out(1.9)' }, 9.6 + i * 0.17);
+  });
+  const many = at(I(3), { y: '50%', ty: '44%', css: `font-size:calc(var(--u)*${tall ? 44 : 60});line-height:.8;color:#0b0d14`, html: '<span></span>+' });
+  count(many.firstChild, 0, 14, 9.6, 1.6);
+
+  // 4: the frame follows the face
+  open('s4', 12, 'left');
+  const zoom = tall ? 190 : 178, ph = zoom / 1.611;
+  const plate = at(I(4), { y: '50%', w: zoom, h: ph, css: 'filter:brightness(1.5)', html: img('photo') });
+  if (tall) { plate.style.width = 200 * 1.611 + 'vh'; plate.style.width = H * 1.611 + 'px'; plate.style.height = H + 'px'; }
+  const pw = tall ? (H * 1.611) / u : zoom, phh = tall ? H / u : ph;
+  // the face is at 46%, 38% of the photo; the photo slides about and the frame keeps up
+  const stops = tall ? [[0.14, 0], [-0.2, 0], [0.1, 0], [0, 0]] : [[-0.26, 0], [0.24, 0.02], [-0.08, 0], [0.22, 0]];
+  const face = ([x, y]) => [x * W - 0.04 * pw * u, y * H - 0.12 * phh * u];
+  const fw = tall ? 62 : 54, frame = at(I(4), { w: fw, h: tall ? 110 : 94, css: `border:calc(var(--u)*1.1) solid #b3ee15;border-radius:calc(var(--u)*2);box-shadow:0 0 0 ${W}px #0b0d1488` });
+  const track = at(I(4), { w: 26, h: 30, html: '<svg viewBox="0 0 100 116" fill="none" stroke="#ff7dfd" stroke-width="5" style="overflow:visible"><path d="M0 26V0H26M74 0H100V26M100 90V116H74M26 116H0V90"/></svg>' });
+  const tag = at(I(4), { cls: 'mono', css: 'background:#ff7dfd;color:#0b0d14;font-size:calc(var(--u)*3.6);padding:.1em .5em', html: '9:16' });
+  stops.forEach((s, i) => {
+    const [x, y] = [s[0] * W, s[1] * H], [fx, fy] = face(s), t = 12 + i * 0.95;
+    const to = (el, v, lag) => (i ? tl.to(el, { ...v, duration: 0.6, ease: 'power3.inOut' }, t + lag) : gsap.set(el, v));
+    to(plate, { x, y }, 0); to(track, { x: fx, y: fy }, 0.03); to(frame, { x: fx, y: 0 }, 0.12); to(tag, { x: fx, y: (tall ? 50 : 42) * u }, 0.12);
+  });
+  tl.fromTo(track, { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(1.6)' }, 12.4);
+
+  // 5: and it is rendered right there, in the tab
+  open('s5', 14.8, 'down');
+  const tab = at(I(5), { y: '50%', w: tall ? 94 : 168, h: tall ? 168 : 88, css: 'background:#0b0d14;border-radius:calc(var(--u)*3);overflow:hidden', html: '<div style="height:calc(var(--u)*9);background:#1d2130;display:flex;align-items:center;gap:calc(var(--u)*2);padding:0 calc(var(--u)*3)"><i></i><i></i><i></i></div>' });
+  tab.querySelectorAll('i').forEach((d, i) => (d.style.cssText = `width:${3 * u}px;height:${3 * u}px;border-radius:50%;background:${['#ff7dfd', '#b3ee15', '#2fe0c4'][i]}`));
+  tl.fromTo(tab, { scale: 0.5, y: H * 0.8 }, { scale: 1, y: 0, duration: 0.6, ease: 'back.out(1.1)' }, 15);
+  const pc = at(I(5), { y: tall ? '30%' : '34%', css: `font-size:calc(var(--u)*${tall ? 54 : 50});line-height:.8;white-space:nowrap`, html: '<span></span>%' });
+  count(pc.firstChild, 0, 100, 15.3, 1.5, undefined, 'power1.inOut');
+  const bar = at(I(5), { y: tall ? '76%' : '78%', w: tall ? 84 : 152, h: 12, css: 'background:#1d2130;border-radius:99px;overflow:hidden', html: '<div class="a" style="inset:0;background:#b3ee15;transform-origin:0 50%"></div>' });
+  tl.fromTo(bar.firstChild, { scaleX: 0 }, { scaleX: 1, duration: 1.5, ease: 'power1.inOut' }, 15.3);
+  each(16, (i) => {
+    const f = at(I(5), { x: 0, y: 0, w: 22, h: 14, html: `<img src="assets/${shots[i % 4]}.webp" style="width:100%;height:100%;object-fit:cover;object-position:50% 25%;border-radius:6px">` });
+    const side = i % 2 ? 1 : -1, gx = W / 2 + (-0.5 + (i / 16)) * (tall ? 80 : 146) * u, gy = H * (tall ? 0.6 : 0.63);
+    f.style.left = gx + 'px'; f.style.top = gy + 'px';
+    show(f, 15.25 + i * 0.085);
+    tl.fromTo(f, { x: side * W * 0.6, y: -H * rnd(0.2, 0.7), rotation: side * 80, scale: 1.8 }, { x: 0, y: 0, rotation: 0, scale: 1, duration: 0.45, ease: 'power3.out' }, 15.25 + i * 0.085);
+  });
+  const cam = at(I(5), { x: '84%', y: '30%', tx: '72%', ty: '48%', w: 46, html: img('p2') });
+  tl.fromTo(cam, { scale: 0, rotation: -90 }, { scale: 1, rotation: 8, duration: 0.6, ease: 'back.out(1.7)' }, 16.4);
+  open('s6', 17.2, 'left', 0.7);
+  done();
+</script>
+</body>
+</html>

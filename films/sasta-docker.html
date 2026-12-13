@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="assets/kit.css" />
+<style>
+  #root { font-family: 'Archivo Black', sans-serif; background: #1d63ed; --b: #1d63ed; --g: #3fb950; --r: #f7601c; --k: #0d1117; color: #fff; }
+  .crate { border-radius: calc(var(--u) * 1); border: calc(var(--u) * 0.9) solid #0d1117; background-image: repeating-linear-gradient(90deg, #0003 0 calc(var(--u) * 0.9), transparent 0 calc(var(--u) * 3.2)); }
+  .crate span { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0.1em 0.45em; background: #0d1117; color: #fff; font: 700 calc(var(--u) * 4.4) 'JetBrains Mono', monospace; white-space: nowrap; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+  .cut { background: url('assets/app.webp') no-repeat; border-radius: calc(var(--u) * 1); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="18" data-width="1920" data-height="1080" data-motion-blur="on">
+  <div id="s0" class="scene clip" data-start="0" data-duration="3.4" data-track-index="0" style="z-index:1"><div class="in" style="background:var(--b)"></div></div>
+  <div id="s1" class="scene clip" data-start="2.6" data-duration="4.4" data-track-index="1" style="z-index:2"><div class="in" style="background:var(--k)"></div></div>
+  <div id="s2" class="scene clip" data-start="6.2" data-duration="3.7" data-track-index="0" style="z-index:3"><div class="in" style="background:var(--r)"></div></div>
+  <div id="s3" class="scene clip" data-start="9.1" data-duration="3.7" data-track-index="1" style="z-index:4"><div class="in" style="background:var(--b)"></div></div>
+  <div id="s4" class="scene clip" data-start="12" data-duration="3.6" data-track-index="0" style="z-index:5"><div class="in" style="background:var(--k)"></div></div>
+  <div id="s5" class="scene clip" data-start="14.8" data-duration="3.2" data-track-index="1" style="z-index:6"><div class="in" style="background:var(--g)"></div></div>
+  <div id="s6" class="scene clip" data-start="17.2" data-duration="0.8" data-track-index="0" style="z-index:7"><div class="in" style="background:var(--b)"></div></div>
+</div>
+<div id="bin"><img src="assets/whale.webp" /><img src="assets/app.webp" /></div>
+<script src="assets/kit.js"></script>
+<script>
+  const paint = ['#1d63ed', '#3fb950', '#f7601c', '#ffffff', '#7cc4ff'];
+  const crate = (into, o, label, color) => at(into, { ...o, cls: 'crate', css: `background-color:${color}`, html: label ? `<span>${label}</span>` : '' });
+
+  // 0: a port fills up with containers and the whale surfaces in front
+  const dock = big(I(0), 'DOCKER', { y: '50%', ty: '30%' }, 0.96, tall ? 64 : 80, '#fff', 0.8);
+  tl.fromTo(L(dock), { yPercent: -130 }, { yPercent: 0, stagger: 0.05, duration: 0.6, ease: 'back.out(1.2)' }, 0.05);
+  const cols = tall ? 3 : 6, cw = W / u / cols;
+  each(cols, (c) => each(tall ? [5, 3, 6][c] : [5, 4, 2, 2, 3, 5][c], (k) => {
+    const b = crate(I(0), { x: 0, y: 0, w: cw - 1.5, h: 15 }, '', paint[(c * 2 + k * 3 + 1) % 5]);
+    b.style.left = (c + 0.5) * cw * u + 'px'; b.style.top = H - (k + 0.5) * 15.4 * u + 'px';
+    tl.fromTo(b, { y: -H * 1.2, rotation: rnd(-25, 25) }, { y: 0, rotation: 0, duration: 0.6, ease: 'bounce.out' }, 0.5 + c * 0.07 + k * 0.13);
+  }));
+  const whale = at(I(0), { x: '50%', y: '62%', ty: '66%', w: tall ? 92 : 100, html: img('whale') });
+  tl.fromTo(whale, { y: H * 0.9, rotation: -24 }, { y: 0, rotation: 0, duration: 1, ease: 'back.out(1.5)' }, 1.15);
+  const rust = at(I(0), { y: '90%', w: '130%', h: 17, cls: 'c', css: 'background:var(--r);color:#0d1117;font-size:calc(var(--u)*11);white-space:nowrap', html: 'REBUILT IN RUST &nbsp; REBUILT IN RUST &nbsp; REBUILT IN RUST' });
+  show(rust, 1.5);
+  tl.fromTo(rust, { x: -W * 1.4, rotation: -4 }, { x: 0, rotation: -4, duration: 0.6 }, 1.5);
+  tl.to(rust, { x: W * 0.16, duration: 1.4, ease: 'none' }, 2.1);
+
+  // 1: the commands you know, and a container for each
+  open('s1', 2.6, 'up');
+  const prompt = at(I(1), { x: '78%', y: '40%', tx: '60%', ty: '30%', cls: 'mono', css: 'font-size:calc(var(--u)*120);line-height:1;white-space:nowrap;color:#1d63ed', html: '&gt;_' });
+  tl.fromTo(prompt, { x: W * 0.8 }, { x: 0, duration: 0.9 }, 2.8);
+  const cmds = [['docker run -d -p 8080:80 nginx', 'web'], ['docker ps', 'ps'], ['docker build -t app .', 'app'], ['docker exec -it web sh', 'sh'], ['docker logs -f web', 'logs']];
+  const sz = tall ? 5.7 : 8.6;
+  const lines = at(I(1), { x: 0, y: 0, w: tall ? 96 : 174, h: 10 });
+  lines.style.left = '50%'; lines.style.top = (tall ? 62 : 14) * u + 'px';
+  cmds.forEach(([c, label], i) => {
+    const t = 2.95 + i * 0.62;
+    const l = at(lines, { x: 0, y: 0, w: tall ? 96 : 174, cls: 'mono', css: `font-size:${sz * u}px;line-height:1.1;white-space:nowrap;`, html: '<b style="color:#3fb950">$ </b><span></span><i style="display:inline-block;width:.55em;height:1em;background:#fff;vertical-align:-.15em"></i>' });
+    l.style.left = '50%'; l.style.top = i * sz * 1.55 * u + 'px';
+    show(l, t);
+    type(l.querySelector('span'), c, t, 0.36);
+    tl.set(l.querySelector('i'), { opacity: i === 4 ? 1 : 0 }, t + 0.6);
+    const b = crate(I(1), { x: `${10 + i * 20}%`, y: '86%', tx: `${i % 2 ? 73 : 27}%`, ty: `${92 - (i >> 1) * 13}%`, w: tall ? 48 : 33, h: 23 }, label, paint[(i + 1) % 5]);
+    tl.fromTo(b, { x: W * 1.1, rotation: 12 }, { x: 0, rotation: 0, duration: 0.6, ease: 'back.out(1)' }, t + 0.3);
+  });
+
+  // 2: 2,736 MB against 612 MB
+  open('s2', 6.2, 'right');
+  const meter = (y, ty, share, color, label, n, t) => {
+    const bar = at(I(2), { x: 0, y, ty, w: `${share * 100}%`, h: tall ? 46 : 34, css: `background:${color};transform-origin:0 50%` });
+    gsap.set(bar, { xPercent: 0 });
+    tl.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: 'power3.out' }, t);
+    const num = at(I(2), { x: 0, y, ty, css: `font-size:calc(var(--u)*${tall ? 16.5 : 30});line-height:1;white-space:nowrap;color:#fff`, html: `<b style="font-weight:400"></b> MB<div style="font-size:.24em;margin-top:.2em">${label}</div>` });
+    gsap.set(num, { xPercent: 0 });
+    num.style.left = 5 * u + 'px';
+    if (share < 0.5) { num.style.left = share * W + 4 * u + 'px'; }
+    show(num, t + 0.1);
+    count(num.querySelector('b'), 0, n, t + 0.1, 1.1);
+  };
+  meter('22%', '26%', 0.97, '#0d1117', 'Docker Desktop, idle', 2736, 6.6);
+  meter('80%', '78%', 0.97 * (612 / 2736), '#3fb950', 'Sasta Docker, idle', 612, 7.1);
+  const scale = at(I(2), { y: '51%', ty: '52%', w: '100%', h: 14, css: `background:repeating-linear-gradient(90deg,#0d1117 0 ${u * 0.7}px,transparent 0 ${u * 5}px)` });
+  tl.fromTo(scale, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.2, ease: 'power2.inOut' }, 6.5);
+  const dive = at(I(2), { x: '12%', y: '51%', tx: '22%', ty: '61%', w: tall ? 40 : 40, html: img('whale') });
+  tl.fromTo(dive, { x: -W * 0.5, rotation: -30 }, { x: 0, rotation: 0, duration: 0.8, ease: 'back.out(1.4)' }, 8);
+
+  // 3: the desktop app, put together from its own parts
+  open('s3', 9.1, 'slant');
+  const k = tall ? 2.3 : 1.5; // px of the film for a px of the screenshot
+  const win = at(I(3), { w: 10, h: 10, x: 0, y: 0, tx: 0 });
+  gsap.set(win, { xPercent: 0, yPercent: 0 });
+  win.style.left = (tall ? -2 * u : (W - 1280 * k) / 2) + 'px'; win.style.top = (tall ? 14 * u : -2 * u) + 'px';
+  const cut = (x, y, w, h, from, t, rot = 0) => {
+    const d = at(win, { x: 0, y: 0, cls: 'cut', css: `background-size:${1280 * k}px auto;background-position:${-x * k}px ${-y * k}px;box-shadow:0 ${u * 2}px ${u * 6}px #0007` });
+    Object.assign(d.style, { width: w * k + 'px', height: h * k + 'px', left: (x + w / 2) * k + 'px', top: (y + h / 2) * k + 'px' });
+    tl.fromTo(d, { ...from, rotation: rot }, { x: 0, y: 0, rotation: 0, duration: 0.8, ease: 'back.out(0.9)' }, t);
+    return d;
+  };
+  cut(0, 0, 141, 800, { x: -W * 0.4 }, 9.35);
+  cut(143, 0, 1137, 40, { y: -H * 0.4 }, 9.45);
+  [[46, 147], [199, 98], [303, 98], [407, 98]].forEach(([y, h], i) => {
+    const row = cut(148, y, 1132, h, { x: (i % 2 ? -1 : 1) * W * 1.2, y: 60 }, 9.55 + i * 0.13, i % 2 ? -14 : 14);
+    if (!i) return;
+    const on = at(row, { x: 0, y: 0, cls: 'c', css: `background:#2ea043;border-radius:99px;font:700 ${11 * k}px Inter,sans-serif;width:${74 * k}px;height:${24 * k}px`, html: 'Running' });
+    on.style.left = (tall ? 330 : 1080) * k + 'px'; on.style.top = 20 * k + 'px';
+    tl.fromTo(on, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, 10.75 + i * 0.28);
+    tl.fromTo(row, { filter: 'brightness(1)' }, { filter: 'brightness(1.9)', duration: 0.14, yoyo: true, repeat: 1 }, 10.75 + i * 0.28);
+  });
+  cut(148, 770, 1132, 30, { y: H * 0.5 }, 10.1);
+  const arrow = at(I(3), { x: '62%', y: '70%', tx: '52%', ty: '60%', w: 15, html: '<svg viewBox="0 0 24 24"><path fill="#fff" stroke="#111" stroke-width="1.4" d="M4 2l16 11-7 1.4L9.500 21z"/></svg>' });
+  tl.fromTo(arrow, { x: W * 0.5, y: H * 0.4 }, { x: tall ? 0 : W * 0.27, y: -H * 0.3, duration: 0.7, ease: 'power3.inOut' }, 10.3);
+  tl.to(arrow, { y: -H * 0.02, duration: 0.65, ease: 'power1.inOut' }, 11.05);
+
+  // 4: one file, and all of it starts
+  open('s4', 12, 'down');
+  const yaml = ['services:', '  web:', '    image: nginx:alpine', '    healthcheck:', '  cache:', '    image: redis:alpine', '  db:', '    image: postgres:16-alpine', '    secrets: [password]'];
+  const file = at(I(4), { x: '22%', y: '50%', tx: '50%', ty: '22%', w: tall ? 92 : 72, cls: 'mono', css: `font-size:calc(var(--u)*${tall ? 4.9 : 4.5});line-height:${tall ? 1.6 : 1.9};white-space:pre;font-weight:700` });
+  yaml.forEach((y, i) => {
+    const d = document.createElement('div'); d.innerHTML = y.replace(/^( *)([\w]+:)/, '$1<span style="color:#7cc4ff">$2</span>'); file.append(d);
+    tl.fromTo(d, { x: -W * 0.5 }, { x: 0, duration: 0.45 }, 12.25 + i * 0.07);
+  });
+  const wires = at(I(4), { w: '100%', h: '100%', html: `<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" fill="none" stroke-width="${u * 1.1}"></svg>` });
+  ['web', 'cache', 'db'].forEach((n, i) => {
+    const to = tall ? [W * 0.5, H * (0.55 + i * 0.15)] : [W * 0.84, H * (0.2 + i * 0.3)];
+    const from = tall ? [W * (0.12 + i * 0.04), H * (0.14 + i * 0.07)] : [W * 0.3, H * (0.3 + i * 0.2)];
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('pathLength', 1); p.setAttribute('stroke', paint[[1, 2, 4][i]]);
+    p.setAttribute('d', tall ? `M${from} C0 ${to[1]} 0 ${to[1]} ${to}` : `M${from} C${W * 0.55} ${from[1]} ${W * 0.5} ${to[1]} ${to}`);
+    wires.firstChild.append(p);
+    draw(p, 12.9 + i * 0.22, 0.6);
+    const b = crate(I(4), { x: '84%', y: `${20 + i * 30}%`, tx: '54%', ty: `${55 + i * 15}%`, w: tall ? 76 : 50, h: 25 }, n, paint[[1, 2, 4][i]]);
+    tl.fromTo(b, { scale: 0, rotation: -12 }, { scale: 1, rotation: 0, duration: 0.5, ease: 'back.out(1.6)' }, 13.4 + i * 0.22);
+    const ok = at(b, { cls: 'c', w: 11, h: 11, css: 'background:#fff;border-radius:50%', html: '<svg viewBox="0 0 24 24" width="70%" fill="none" stroke="#2ea043" stroke-width="4"><path d="M4 13l5 5L20 6"/></svg>' });
+    ok.style.left = '96%'; ok.style.top = '6%';
+    tl.fromTo(ok, { scale: 0 }, { scale: 1, duration: 0.35, ease: 'back.out(2.4)' }, 14 + i * 0.16);
+  });
+
+  // 5: the same container lands on every machine
+  open('s5', 14.8, 'left');
+  [['LINUX', 'directly', '#0d1117', '#fff', 0.72], ['WINDOWS', 'WSL2', '#fff', '#0d1117', 0.8], ['MACOS', 'small VM', '#f7601c', '#0d1117', 0.78]].forEach(([os, how, bg, ink, kk], i) => {
+    const b = at(I(5), { x: `${16.67 + i * 33.33}%`, y: '50%', tx: '50%', ty: `${16.67 + i * 33.33}%`, w: tall ? '100%' : '33.5%', h: tall ? '33.5%' : '100%', css: `background:${bg};overflow:hidden` });
+    tl.fromTo(b, tall ? { x: (i % 2 ? 1 : -1) * W } : { y: (i % 2 ? 1 : -1) * H }, { x: 0, y: 0, duration: 0.6, ease: 'power3.inOut' }, 14.95 + i * 0.12);
+    const word = at(b, { x: 0, y: 0, css: `font-size:${(0.3 * (tall ? W * 2.2 : W)) / (os.length * (kk + 0.1))}px;line-height:1;white-space:nowrap;color:${ink}`, html: letters(os) });
+    word.style.left = '50%'; word.style.top = tall ? '20%' : '14%';
+    tl.fromTo(L(word), { opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1, stagger: 0.025, duration: 0.3 }, 15.35 + i * 0.12);
+    const c = crate(b, { x: 0, y: 0, w: 44, h: tall ? 24 : 28 }, how, '#1d63ed');
+    c.style.left = '50%'; c.style.top = tall ? '68%' : '80%';
+    tl.fromTo(c, { y: -H * 1.1, rotation: -30 }, { y: 0, rotation: 0, duration: 0.75, ease: 'bounce.out' }, 15.6 + i * 0.17);
+  });
+  open('s6', 17.2, 'up', 0.7);
+  done();
+</script>
+</body>
+</html>

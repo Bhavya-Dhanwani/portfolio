@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="assets/kit.css" />
+<style>
+  #root { font-family: 'Inter', sans-serif; font-weight: 700; letter-spacing: -0.05em; background: #111; --k: #111; --w: #fff; --v: #7c5cff; --g: #22c55e; color: #fff; }
+  .it { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 400; }
+  .mono { font-family: 'JetBrains Mono', monospace; letter-spacing: 0; }
+  .bub { border-radius: calc(var(--u) * 5); padding: 0.55em 0.9em; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="18" data-width="1920" data-height="1080" data-motion-blur="on">
+  <div id="s0" class="scene clip" data-start="0" data-duration="3.4" data-track-index="0" style="z-index:1"><div class="in" style="background:var(--k)"></div></div>
+  <div id="s1" class="scene clip" data-start="2.6" data-duration="4.4" data-track-index="1" style="z-index:2"><div class="in" style="background:#efeff2"></div></div>
+  <div id="s2" class="scene clip" data-start="6.2" data-duration="3.7" data-track-index="0" style="z-index:3"><div class="in" style="background:var(--k)"></div></div>
+  <div id="s3" class="scene clip" data-start="9.1" data-duration="3.7" data-track-index="1" style="z-index:4"><div class="in" style="background:var(--v)"></div></div>
+  <div id="s4" class="scene clip" data-start="12" data-duration="3.6" data-track-index="0" style="z-index:5"><div class="in" style="background:#efeff2"></div></div>
+  <div id="s5" class="scene clip" data-start="14.8" data-duration="3.2" data-track-index="1" style="z-index:6"><div class="in" style="background:var(--v)"></div></div>
+  <div id="s6" class="scene clip" data-start="17.2" data-duration="0.8" data-track-index="0" style="z-index:7"><div class="in" style="background:var(--k)"></div></div>
+</div>
+<script src="assets/kit.js"></script>
+<script>
+  // 0: a room full of seats lights up in waves, and the line lands in it
+  const step = tall ? 7.2 : 7, across = Math.ceil(W / u / step), down = Math.ceil(H / u / step);
+  each(across * down, (i) => {
+    const c = i % across, r = (i / across) | 0, x = (c + 0.5) * step * u, y = (r + 0.5) * step * u;
+    const d = at(I(0), { x: 0, y: 0, w: 1.5, h: 1.5, css: 'border-radius:50%;background:#fff' });
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    const far = Math.hypot(x - W * 0.5, y - H * 0.9) / Math.hypot(W / 2, H);
+    tl.fromTo(d, { scale: 0.35, opacity: 0.3 }, { keyframes: [{ scale: 3, opacity: 1, backgroundColor: '#7c5cff' }, { scale: 0.7, opacity: 0.35, backgroundColor: '#fff' }], duration: 0.8, ease: 'none' }, 0.05 + far * 1.1);
+    tl.to(d, { keyframes: [{ scale: 2.4, opacity: 0.9 }, { scale: 0.7, opacity: 0.35 }], duration: 0.7, ease: 'none' }, 1.5 + far * 0.9);
+  });
+  const t1 = at(I(0), { y: '14%', ty: '20%', css: `font-size:calc(var(--u)*${tall ? 18 : 18});line-height:1;white-space:nowrap;text-align:center`, html: letters('The') + (tall ? '<br>' : '&nbsp;') + letters('classroom') + (tall ? '<br>' : '&nbsp;') + letters('that') });
+  tl.fromTo(L(t1), { opacity: 0, y: 9 * u, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', stagger: 0.02, duration: 0.4 }, 0.35);
+  ['listens.', 'ships.'].forEach((w, i) => {
+    const e = at(I(0), { y: '84%', ty: '74%', cls: 'it', css: `font-size:calc(var(--u)*${tall ? 34 : 38});line-height:1;white-space:nowrap`, html: letters(w) }), t = 0.8 + i * 0.85;
+    show(e, t);
+    tl.fromTo(L(e), { yPercent: 70, opacity: 0, rotation: 14 }, { yPercent: 0, opacity: 1, rotation: 0, stagger: 0.03, duration: 0.45 }, t);
+    if (!i) tl.to(L(e), { yPercent: -70, opacity: 0, stagger: 0.015, duration: 0.2, ease: 'power3.in' }, t + 0.65);
+  });
+
+  // 1: the code goes in, a hundred hidden tests run
+  open('s1', 2.6, 'up');
+  const nx = tall ? 10 : 20, ny = tall ? 10 : 5, gw = W / nx, gh = (tall ? H * 0.46 : H * 0.42) / ny;
+  each(100, (i) => {
+    const c = i % nx, r = (i / nx) | 0;
+    const d = at(I(1), { x: 0, y: 0, cls: 'c', css: 'background:#fff;border-radius:calc(var(--u)*1.2)', html: '<svg viewBox="0 0 24 24" height="62%" fill="none" stroke="#fff" stroke-width="3.6"><path d="M4 13l5 5L20 6"/></svg>' });
+    Object.assign(d.style, { width: gw - u * 0.9 + 'px', height: gh - u * 0.9 + 'px', left: (c + 0.5) * gw + 'px', top: H - (ny - r - 0.5) * gh + 'px' });
+    tl.fromTo(d, { scale: 0 }, { scale: 1, duration: 0.35, ease: 'back.out(1.5)' }, 2.95 + rnd(0.5));
+    const t = 4 + (tall ? r * 0.09 + c * 0.02 : c * 0.085 + r * 0.04) + rnd(0.12);
+    tl.fromTo(d, { backgroundColor: '#ffffff' }, { backgroundColor: '#22c55e', duration: 0.12 }, t).fromTo(d, { rotationY: 0 }, { rotationY: 360, duration: 0.5, immediateRender: false }, t);
+  });
+  ['Python', 'C++', 'Java', 'JavaScript'].forEach((w, i) => {
+    const e = at(I(1), { x: '50%', y: '15%', ty: '12%', css: `font-size:calc(var(--u)*${tall ? 18 : 27});line-height:1;color:#111;white-space:nowrap`, html: letters(w) }), t = 3.05 + i * 0.5;
+    show(e, t);
+    tl.fromTo(e, { x: W * 0.5, skewX: -24 }, { x: 0, skewX: 0, duration: 0.35 }, t);
+    if (i < 3) tl.to(e, { x: -W * 0.9, skewX: -24, duration: 0.18, ease: 'power3.in' }, t + 0.34);
+  });
+  const score = at(I(1), { y: '42%', ty: '36%', cls: 'mono', css: `font-size:calc(var(--u)*${tall ? 15 : 17});color:#111;white-space:nowrap`, html: '<span></span> / 100' });
+  count(score.firstChild, 0, 100, 4, 1.95, undefined, 'none');
+
+  // 2: the picture is noise until the key turns
+  open('s2', 6.2, '50% 50%', 0.65);
+  const hx = tall ? 12 : 24, hy = tall ? 22 : 13, set = '0123456789ABCDEF';
+  const pic = at(I(2), { w: '100%', h: '100%', css: 'background:linear-gradient(135deg,#7c5cff,#22c55e)' });
+  const tri = at(pic, { w: tall ? 60 : 70, html: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M6 3.500l15 8.500-15 8.500z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>' });
+  each(hx * hy, (i) => {
+    const c = i % hx, r = (i / hx) | 0;
+    const d = at(I(2), { x: 0, y: 0, cls: 'c mono', css: `background:#111;color:${rnd() < 0.15 ? '#22c55e' : '#8f8f9c'};font-size:calc(var(--u)*4.4)` });
+    Object.assign(d.style, { width: W / hx + 1 + 'px', height: H / hy + 1 + 'px', left: ((c + 0.5) * W) / hx + 'px', top: ((r + 0.5) * H) / hy + 'px' });
+    const a = rnd(0, 256) | 0, hex = (v) => set[((v * 7 + a) >> 4) & 15] + set[(v * 5 + a) & 15];
+    count(d, 0, 40, 6.2, 2.2, (v) => hex(Math.round(v)), 'none');
+    const far = Math.hypot((c + 0.5) / hx - 0.5, (r + 0.5) / hy - 0.5);
+    tl.to(d, { scale: 0, rotation: 90, duration: 0.35, ease: 'power2.in' }, 7.65 + far * 0.8);
+  });
+  const key = at(I(2), { x: '50%', y: '80%', ty: '72%', w: tall ? 70 : 74, html: '<svg viewBox="0 0 100 40" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible"><circle cx="18" cy="20" r="13"/><path d="M32 20H94V33M76 20V30"/></svg>' });
+  tl.fromTo(key, { x: -W * 0.9 }, { x: 0, duration: 0.55 }, 6.75).to(key, { rotationX: 180, duration: 0.4, ease: 'power3.inOut' }, 7.35).to(key, { x: W, duration: 0.4, ease: 'power3.in' }, 7.85);
+  tl.fromTo(tri, { scale: 0 }, { scale: 1, duration: 0.6, ease: 'back.out(1.6)' }, 8.1);
+  const mark = at(I(2), { x: '20%', y: '22%', tx: '40%', ty: '20%', cls: 'mono', css: `font-size:calc(var(--u)*${tall ? 6 : 6.4});white-space:nowrap;color:#fff`, html: 'watched by: you' });
+  tl.fromTo(mark, { opacity: 0 }, { opacity: 0.85, duration: 0.25 }, 8.1);
+  tl.fromTo(mark, { x: 0, y: 0 }, { x: W * (tall ? 0.2 : 0.55), y: H * 0.6, duration: 1.8, ease: 'sine.inOut' }, 8.1);
+
+  // 3: everyone talks at once
+  open('s3', 9.1, 'left');
+  const talk = [['# general', 1], ['who is stuck on question 3?', 0], ['me', 0], ['same', 0], ['check the thread', 1], ['# study-room', 1], ['joining voice', 0], ['that worked, thanks!', 0], ['new file: notes.pdf', 1], ['# announcements', 1], ['module 4 is open', 0], ['finally', 0]];
+  [0, 1].slice(0, tall ? 1 : 2).forEach((side) => {
+    const col = at(I(3), { x: side ? '80%' : '21%', tx: '50%', y: '50%', w: tall ? 92 : 72, h: 10 });
+    talk.forEach((_, k) => {
+      const [w, who] = talk[(k + side * 5) % talk.length], ch = w[0] === '#';
+      const b = at(col, { x: 0, y: 0, cls: 'bub', css: `font-size:calc(var(--u)*${ch ? 7 : 5.2});background:${ch ? '#111' : who ? '#fff' : '#ffffff'};color:${ch ? '#fff' : '#111'}`, html: w });
+      gsap.set(b, { xPercent: who ? 0 : -100 });
+      b.style.left = who ? '0%' : '100%'; b.style.top = k * 14 * u + 'px';
+      const t = 9.35 + k * 0.21 + side * 0.1;
+      tl.fromTo(b, { scale: 0, transformOrigin: who ? '0% 100%' : '100% 100%' }, { scale: 1, duration: 0.35, ease: 'back.out(1.7)' }, t);
+      if (!ch && k % 3 === 1) {
+        const re = at(b, { cls: 'c', w: 11, h: 11, css: 'background:#22c55e;border-radius:50%;border:calc(var(--u)*.8) solid #7c5cff', html: '<svg viewBox="0 0 24 24" width="58%" fill="#fff"><path d="M12 21s-8-5.200-8-11a4.600 4.600 0 018-3 4.600 4.600 0 018 3c0 5.800-8 11-8 11z"/></svg>' });
+        re.style.left = '12%'; re.style.top = '104%';
+        tl.fromTo(re, { scale: 0, y: 8 * u }, { scale: 1, y: 0, duration: 0.35, ease: 'back.out(2.6)' }, t + 0.3);
+      }
+    });
+    tl.fromTo(col, { y: H * 0.34 }, { y: -(talk.length * 14 * u) + H * 0.46, duration: 3.5, ease: 'none' }, 9.2);
+  });
+  const ring = at(I(3), { x: '50%', y: '84%', ty: '88%', w: 34, h: 22, css: 'background:#111;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.6)', html: each(7, () => '<i style="display:block;width:calc(var(--u)*1.7);height:calc(var(--u)*5);background:#22c55e;border-radius:9px"></i>').join('') });
+  tl.fromTo(ring, { scale: 0 }, { scale: 1, duration: 0.5, ease: 'back.out(1.8)' }, 10);
+  ring.querySelectorAll('i').forEach((b, i) => each(11, (k) => tl.to(b, { scaleY: 0.4 + 2.2 * Math.abs(Math.sin(i * 1.3 + k * 2.1)), duration: 0.2, ease: 'sine.inOut' }, 10.2 + k * 0.2)));
+
+  // 4: the coach sees the part that was rewatched, again and again
+  open('s4', 12, 'down');
+  const y0 = tall ? 50 : 84, line = at(I(4), { y: `${y0}%`, w: '92%', h: 5, css: 'background:#1112;border-radius:99px' });
+  const heat = at(line, { x: 0, y: 0, h: 5, css: 'background:#7c5cff;border-radius:99px;transform-origin:0 50%' }); Object.assign(heat.style, { width: '100%', left: '50%', top: '50%' });
+  const knob = at(I(4), { x: 0, y: `${y0}%`, w: 12, h: 12, css: 'background:#111;border-radius:50%;border:calc(var(--u)*1.4) solid #fff;box-shadow:0 8px 30px #0004' });
+  const hump = at(I(4), { y: `${y0 - (tall ? 12 : 19)}%`, w: '92%', h: tall ? 34 : 30, html: '<svg width="100%" height="100%" viewBox="0 0 100 30" preserveAspectRatio="none"><path fill="#7c5cff" d="M0 30C20 30 48 29 56 24S64 1 70 1S76 20 84 25S96 30 100 30Z"/></svg>' });
+  gsap.set(hump, { transformOrigin: '50% 100%' });
+  const X = (f) => W * (0.04 + 0.92 * f);
+  [[0, 0.78, 0.65], [0.78, 0.6, 0.25], [0.6, 0.78, 0.35], [0.78, 0.6, 0.22], [0.6, 0.78, 0.32], [0.78, 0.62, 0.2], [0.62, 0.7, 0.25]].reduce((t, [a, b, d], i) => {
+    tl.fromTo(knob, { x: X(a) }, { x: X(b), duration: d, ease: 'power1.inOut', immediateRender: !i }, t);
+    tl.fromTo(heat, { scaleX: a }, { scaleX: b, duration: d, ease: 'power1.inOut', immediateRender: !i }, t);
+    return t + d;
+  }, 12.35);
+  tl.fromTo(hump, { scaleY: 0 }, { keyframes: [{ scaleY: 0.1 }, { scaleY: 0.4 }, { scaleY: 0.7 }, { scaleY: 1 }], duration: 2.1, ease: 'none', easeEach: 'back.out(2)' }, 12.5);
+  ['Rewatched', 'Skipped'].forEach((w, i) => {
+    const e = at(I(4), { x: ['23%', '84%'][i], y: ['20%', '20%'][i], tx: '50%', ty: ['13%', '24%'][i], cls: i ? 'it' : '', css: `font-size:calc(var(--u)*${i ? 15 : tall ? 16 : 13});line-height:1;color:${i ? '#7c5cff' : '#111'};white-space:nowrap`, html: letters(w) });
+    tl.fromTo(L(e), { opacity: 0, y: -8 * u }, { opacity: 1, y: 0, stagger: 0.03, duration: 0.4 }, 12.4 + i * 0.7);
+  });
+  const card = at(I(4), { x: '82%', y: '42%', tx: '50%', ty: '78%', w: tall ? 80 : 56, h: 26, cls: 'c', css: 'background:#111;border-radius:calc(var(--u)*4);font-size:calc(var(--u)*8)', html: 'Practise this' });
+  tl.fromTo(card, { scale: 0, y: (tall ? -1 : 1) * 30 * u, rotation: -14 }, { scale: 1, y: 0, rotation: 3, duration: 0.5, ease: 'back.out(1.5)' }, 14.1);
+
+  // 5: whenever you join, the dates move with you
+  open('s5', 14.8, '50% 60%');
+  const face = at(I(5), { y: '50%', w: tall ? 190 : 170, h: tall ? 190 : 170, css: 'border-radius:50%;background:#6b4bf0' });
+  each(60, (i) => {
+    const m = at(face, { x: 0, y: 0, w: i % 5 ? 0.6 : 1.6, h: i % 5 ? 3 : 8, css: 'background:#fff' }); m.style.left = m.style.top = '50%';
+    const a = (i / 60) * Math.PI * 2, r = (tall ? 89 : 79) * u;
+    gsap.set(m, { x: Math.sin(a) * r, y: -Math.cos(a) * r, rotation: i * 6 });
+    tl.fromTo(m, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 14.95 + i * 0.008);
+  });
+  [[2, 74, '#fff', 1080, -30], [3.4, 46, '#111', 120, 40]].forEach(([w, h, c, turn, from]) => {
+    const hand = at(face, { x: 0, y: 0, w, h, css: `background:${c};border-radius:99px` }); hand.style.left = hand.style.top = '50%';
+    gsap.set(hand, { yPercent: -100, transformOrigin: '50% 100%' });
+    tl.fromTo(hand, { rotation: from }, { rotation: from + turn, duration: 2.3, ease: 'power2.inOut' }, 14.95);
+  });
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((d, i) => {
+    const cw = tall ? 13 : 24, b = at(I(5), { x: `${50 + (i - 3) * (tall ? 13.8 : 14)}%`, y: '84%', ty: '74%', w: cw, h: tall ? 22 : 24, cls: 'c', css: `background:#fff;color:#111;border-radius:calc(var(--u)*2);font-size:calc(var(--u)*${tall ? 5 : 8})`, html: d });
+    tl.fromTo(b, { y: H * 0.5 }, { y: 0, duration: 0.45, ease: 'back.out(1.3)' }, 15.1 + i * 0.05);
+  });
+  const flag = at(I(5), { x: tall ? '22.4%' : '22%', y: '84%', ty: '74%', w: tall ? 15 : 26, h: tall ? 26 : 28, cls: 'c', css: `background:#22c55e;color:#fff;border-radius:calc(var(--u)*2.4);font-size:calc(var(--u)*${tall ? 5.4 : 8.4})`, html: 'Due' });
+  tl.fromTo(flag, { scale: 0 }, { scale: 1, duration: 0.35, ease: 'back.out(2)' }, 15.5);
+  [1, 2, 4].forEach((k, i) => tl.to(flag, { x: k * (tall ? 0.138 : 0.14) * W, duration: 0.35, ease: 'power3.inOut' }, 15.95 + i * 0.4));
+  open('s6', 17.2, 'up', 0.7);
+  done();
+</script>
+</body>
+</html>

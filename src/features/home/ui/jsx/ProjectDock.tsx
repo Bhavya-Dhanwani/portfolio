@@ -7,12 +7,9 @@ import { jumpTo } from './SmoothScroll';
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
-/** How far each film had got, so it plays on when its project's page takes over. */
-const played = new Map<string, number>();
-
 /**
- * Runs a project's page. It turns the scroll into the numbers its styles move by, plays the films, and
- * opens the next project once the page has been scrolled past its end. It also hands the page's pictures
+ * Runs a project's page. It turns the scroll into the numbers its styles move by and plays the
+ * film. It also hands the page's pictures
  * (data-pic) and names (data-name) to the flight between pages (flight.ts).
  */
 export default function ProjectDock({ slug }: { slug: string }) {
@@ -21,19 +18,11 @@ export default function ProjectDock({ slug }: { slug: string }) {
   useEffect(() => {
     const page = mark.current!.closest('main')!;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const next = page.querySelector<HTMLElement>('[data-next]');
     const story = page.querySelector('[data-story]');
     const points = [...page.querySelectorAll<HTMLElement>('[data-point]')];
-    const [film, after] = page.querySelectorAll('video');
-    const mine = film?.dataset.slug === slug ? film : undefined;
-    const theirs = mine ? after : film;
-    const run = (v: HTMLVideoElement | undefined, on: boolean) => {
-      if (!v || still || v.paused !== on) return;
-      if (on) v.play().catch(() => {}); // a phone saving power may say no: the poster stays
-      else v.pause();
-    };
+    const film = page.querySelector('video');
+    if (!still) film?.play().catch(() => {}); // a phone saving power may say no: the poster stays
 
-    let end = 0; // when the next project's page was fully in view
     const move = () => {
       if (!page.offsetHeight) return; // hidden: another page is shown
       const h = innerHeight;
@@ -48,45 +37,16 @@ export default function ProjectDock({ slug }: { slug: string }) {
         turn += (i % 2 ? 1 : -1) * smooth(clamp(1 - Math.abs(b.top + b.height / 2 - h / 2) / (h * 0.5)));
       });
       set('--turn', turn);
-      const b = next?.getBoundingClientRect();
-      const q = b ? clamp((h * 0.6 - b.top) / (b.height - h * 0.4)) : 0;
-      set('--rise', smooth(clamp(q / 0.55)));
-      set('--wipe', smooth(clamp((q - 0.55) / 0.42)));
-      page.toggleAttribute('data-opening', q > 0.55);
-      if (q > 0.995) end ||= performance.now();
-      else end = 0;
-      run(theirs, q > 0);
-      run(mine, q < 0.99);
     };
     move();
-    if (mine) mine.currentTime = played.get(slug) ?? 0;
-
-    // scrolled on past the end, for a moment and on purpose: that opens the next one
-    const off = new AbortController();
-    const on = { signal: off.signal, passive: true };
-    let push = 0;
-    const further = (by: number) => {
-      if (by <= 0 || !end || performance.now() - end < 350) return void (push = 0);
-      push += by;
-      if (push < 240) return;
-      push = -Infinity; // once
-      next!.querySelector('a')!.click();
-    };
-    let finger = 0;
-    addEventListener('scroll', move, on);
-    addEventListener('resize', move, on);
-    addEventListener('wheel', (e) => further(e.deltaY), on);
-    addEventListener('touchstart', (e) => (finger = e.touches[0].clientY), on);
-    addEventListener('touchmove', (e) => (further((finger - e.touches[0].clientY) * 2), (finger = e.touches[0].clientY)), on);
-
+    addEventListener('scroll', move, { passive: true });
+    addEventListener('resize', move);
     return () => {
-      off.abort();
-      for (const v of [mine, theirs]) {
-        if (v?.currentTime) played.set(v.dataset.slug!, v.currentTime);
-        v?.pause();
-      }
+      removeEventListener('scroll', move);
+      removeEventListener('resize', move);
+      film?.pause();
     };
-  }, [slug]);
+  }, []);
 
   useLayoutEffect(() => {
     const page = mark.current!.closest('main')!;
@@ -102,7 +62,8 @@ export default function ProjectDock({ slug }: { slug: string }) {
             pose: () => flat(img),
             name: () => {
               const { left, top } = name.getBoundingClientRect();
-              return { x: left, y: top, size: parseFloat(getComputedStyle(name).fontSize) };
+              const { fontSize, color } = getComputedStyle(name);
+              return { x: left, y: top, size: parseFloat(fontSize), ink: color };
             },
             hide: (on, named) => {
               img.style.opacity = on ? '0' : '';

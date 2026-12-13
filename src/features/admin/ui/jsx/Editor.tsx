@@ -18,7 +18,7 @@ const FIELDS = [
   { id: 'stack', label: 'Stack, with commas', hint: 'Rust, Redis' },
   { id: 'href', label: 'GitHub link', hint: 'https://github.com/...' },
   { id: 'live', label: 'Live link (optional)', hint: 'https://...' },
-  { id: 'video', label: 'Link to a screen recording, played behind its page (optional)', hint: 'https://... .mp4' },
+  { id: 'video', label: 'Link to a silent film, played behind its page (optional)', hint: 'https://... .mp4' },
 ] as const;
 
 const REEL_FIELDS = [
